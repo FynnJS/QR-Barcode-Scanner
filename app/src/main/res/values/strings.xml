@@ -1,0 +1,55 @@
+<resources>
+    <string name="app_name">QR Scanner</string>
+    <string name="scanner">Scanner</string>
+    <string name="history">History</string>
+    <string name="generator">Generator</string>
+    <string name="settings">Settings</string>
+
+    <string name="scan_result">Scan Result</string>
+    <string name="open_browser">Open Browser</string>
+    <string name="connect_wifi">Connect to WiFi</string>
+    <string name="add_contact">Add Contact</string>
+    <string name="send_email">Send Email</string>
+    <string name="call">Call</string>
+    <string name="copy_text">Copy Text</string>
+    <string name="search_google">Search Google</string>
+    <string name="share">Share</string>
+
+    <string name="search_history">Search history...</string>
+    <string name="delete_all">Delete All</string>
+    <string name="delete_confirm">Are you sure you want to delete all scans?</string>
+    <string name="cancel">Cancel</string>
+    <string name="delete">Delete</string>
+    <string name="undo">Undo</string>
+    <string name="scan_deleted">Scan deleted</string>
+
+    <string name="enter_text">Enter text</string>
+    <string name="enter_url">Enter URL</string>
+    <string name="wifi_ssid">Network Name (SSID)</string>
+    <string name="wifi_password">Password</string>
+    <string name="wifi_encryption">Encryption</string>
+    <string name="text">Text</string>
+    <string name="url">URL</string>
+    <string name="wifi">WiFi</string>
+    <string name="qr_color">QR Code Color</string>
+    <string name="bg_color">Background Color</string>
+    <string name="qr_size">Size</string>
+    <string name="small">Small</string>
+    <string name="medium">Medium</string>
+    <string name="large">Large</string>
+    <string name="save_gallery">Save to Gallery</string>
+    <string name="qr_saved">QR Code saved to gallery</string>
+
+    <string name="dark_mode">Dark Mode</string>
+    <string name="system_default">System Default</string>
+    <string name="light">Light</string>
+    <string name="dark">Dark</string>
+    <string name="dynamic_color">Dynamic Color (Material You)</string>
+    <string name="haptic_feedback">Haptic Feedback</string>
+    <string name="sound_feedback">Sound Feedback</string>
+    <string name="scan_cooldown">Scan Cooldown (ms)</string>
+    <string name="language">Language</string>
+    <string name="english">English</string>
+    <string name="german">German</string>
+    <string name="version">Version</string>
+</resources>

@@ -1,0 +1,55 @@
+<resources>
+    <string name="app_name">QR &amp; Barcode Scanner</string>
+    <string name="scanner">Scanner</string>
+    <string name="history">Verlauf</string>
+    <string name="generator">Erstellen</string>
+    <string name="settings">Einstellungen</string>
+
+    <string name="scan_result">Ergebnis</string>
+    <string name="open_browser">Im Browser öffnen</string>
+    <string name="connect_wifi">Mit WLAN verbinden</string>
+    <string name="add_contact">Kontakt hinzufügen</string>
+    <string name="send_email">E-Mail senden</string>
+    <string name="call">Anrufen</string>
+    <string name="copy_text">Text kopieren</string>
+    <string name="search_google">Google Suche</string>
+    <string name="share">Teilen</string>
+
+    <string name="search_history">Verlauf durchsuchen...</string>
+    <string name="delete_all">Alles löschen</string>
+    <string name="delete_confirm">Möchten Sie wirklich den gesamten Verlauf löschen?</string>
+    <string name="cancel">Abbrechen</string>
+    <string name="delete">Löschen</string>
+    <string name="undo">Rückgängig</string>
+    <string name="scan_deleted">Eintrag gelöscht</string>
+
+    <string name="enter_text">Text eingeben</string>
+    <string name="enter_url">URL eingeben</string>
+    <string name="wifi_ssid">Netzwerkname (SSID)</string>
+    <string name="wifi_password">Passwort</string>
+    <string name="wifi_encryption">Verschlüsselung</string>
+    <string name="text">Text</string>
+    <string name="url">URL</string>
+    <string name="wifi">WLAN</string>
+    <string name="qr_color">QR-Code Farbe</string>
+    <string name="bg_color">Hintergrundfarbe</string>
+    <string name="qr_size">Größe</string>
+    <string name="small">Klein</string>
+    <string name="medium">Mittel</string>
+    <string name="large">Groß</string>
+    <string name="save_gallery">In Galerie speichern</string>
+    <string name="qr_saved">In Galerie gespeichert</string>
+
+    <string name="dark_mode">Design</string>
+    <string name="system_default">Systemstandard</string>
+    <string name="light">Hell</string>
+    <string name="dark">Dunkel</string>
+    <string name="dynamic_color">Dynamische Farben (Material You)</string>
+    <string name="haptic_feedback">Vibration beim Scan</string>
+    <string name="sound_feedback">Signalton beim Scan</string>
+    <string name="scan_cooldown">Scan-Verzögerung (ms)</string>
+    <string name="language">Sprache</string>
+    <string name="english">Englisch</string>
+    <string name="german">Deutsch</string>
+    <string name="version">Version</string>
+</resources>

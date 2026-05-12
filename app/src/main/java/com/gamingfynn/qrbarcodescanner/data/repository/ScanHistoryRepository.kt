@@ -1,0 +1,60 @@
+package com.gamingfynn.qrbarcodescanner.data.repository
+
+import com.gamingfynn.qrbarcodescanner.data.db.ScanDao
+import com.gamingfynn.qrbarcodescanner.data.db.ScanEntity
+import com.gamingfynn.qrbarcodescanner.domain.model.ScanResult
+import com.gamingfynn.qrbarcodescanner.util.ContentParser
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class ScanHistoryRepository @Inject constructor(
+    private val scanDao: ScanDao
+) {
+    fun getAllScans(): Flow<List<ScanResult>> {
+        return scanDao.getAllScans().map { entities ->
+            entities.map { it.toDomain() }
+        }
+    }
+
+    fun searchScans(query: String): Flow<List<ScanResult>> {
+        return scanDao.searchScans(query).map { entities ->
+            entities.map { it.toDomain() }
+        }
+    }
+
+    suspend fun deleteScan(result: ScanResult) {
+        scanDao.deleteScan(result.toEntity())
+    }
+
+    suspend fun deleteAllScans() {
+        scanDao.deleteAllScans()
+    }
+
+    suspend fun insertScan(result: ScanResult) {
+        scanDao.insertScan(result.toEntity())
+    }
+
+    private fun ScanEntity.toDomain(): ScanResult {
+        return ScanResult(
+            id = id,
+            rawValue = rawValue,
+            type = type,
+            timestamp = timestamp,
+            note = note,
+            content = ContentParser.parse(rawValue)
+        )
+    }
+
+    private fun ScanResult.toEntity(): ScanEntity {
+        return ScanEntity(
+            id = id,
+            rawValue = rawValue,
+            type = type,
+            timestamp = timestamp,
+            note = note
+        )
+    }
+}
