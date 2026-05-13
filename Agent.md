@@ -32,8 +32,7 @@ This project is a modern Android application for scanning and generating QR code
 
 ## Developer & Agent Guidelines
 1. **Build Integrity:** After every modification, a full build check must be performed to ensure no errors were introduced. Use `./gradlew assembleDebug` or equivalent tools.
-2. **Commit Policy:** If the changes do not result in build errors, a Git commit must be created.
+2. **Commit & Push Policy:** If the changes do not result in build errors, a Git commit must be created and immediately pushed to the remote repository (GitHub).
 3. **Commit Messages:** Commit messages should be descriptive and explain exactly what was changed and why.
-4. **Push Policy:** Changes should be pushed to the remote repository (GitHub) after successful local verification.
-5. **16 KB Compatibility:** All native libraries and build configurations must remain compatible with 16 KB page size devices (Target API 35+ requirement).
+4. **16 KB Compatibility:** All native libraries and build configurations must remain compatible with 16 KB page size devices (Target API 35+ requirement).
 6. **Kotlin 2.0+ Rules:** Be mindful of stricter type inference and the removal of legacy `kotlinOptions`. Use `jvmToolchain` and the top-level `kotlin {}` block for configuration.
