@@ -24,12 +24,14 @@ class SettingsViewModel @Inject constructor(
 ) : ViewModel() {
 
     val uiState: StateFlow<SettingsUiState> = combine(
-        settingsDataStore.darkModeFlow,
-        settingsDataStore.dynamicColorFlow,
-        settingsDataStore.hapticFeedbackFlow,
-        settingsDataStore.soundFeedbackFlow,
-        settingsDataStore.scanCooldownFlow,
-        settingsDataStore.appLanguageFlow
+        listOf<Flow<Any?>>(
+            settingsDataStore.darkModeFlow,
+            settingsDataStore.dynamicColorFlow,
+            settingsDataStore.hapticFeedbackFlow,
+            settingsDataStore.soundFeedbackFlow,
+            settingsDataStore.scanCooldownFlow,
+            settingsDataStore.appLanguageFlow
+        )
     ) { flows ->
         SettingsUiState(
             darkMode = flows[0] as String,
