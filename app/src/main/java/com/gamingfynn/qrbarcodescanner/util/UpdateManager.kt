@@ -3,7 +3,6 @@ package com.gamingfynn.qrbarcodescanner.util
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import androidx.core.content.FileProvider
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -35,12 +34,16 @@ class UpdateManager @Inject constructor(
                 val url = "https://api.github.com/repos/$GITHUB_OWNER/$GITHUB_REPO/releases/latest"
                 val request = Request.Builder().url(url).build()
                 val response = client.newCall(request).execute()
-                val json = JSONObject(response.body?.string() ?: "")
+                val responseBody = response.body?.string() ?: return@withContext null
+                val json = JSONObject(responseBody)
                 
-                val latestTag = json.getString("tag_name") // e.g., "v1.2"
-                val latestVersion = latestTag.removePrefix("v")
+                val latestTag = json.getString("tag_name").trim()
+                val latestVersion = latestTag.removePrefix("v").trim()
+                val currentVersion = currentVersionName.trim()
                 
-                if (latestVersion == currentVersionName) return@withContext null
+                // Simple version comparison: only update if names are different
+                // For a real app, one would compare semver (1.2.0 > 1.1.9)
+                if (latestVersion == currentVersion) return@withContext null
 
                 val assets = json.getJSONArray("assets")
                 var downloadUrl: String? = null
@@ -88,7 +91,8 @@ class UpdateManager @Inject constructor(
     }
 
     private fun installApk(file: File) {
-        val uri: Uri = FileProvider.getUriForFile(context, "${context.packageName}.provider", file)
+        // Use the correct authority as defined in AndroidManifest.xml
+        val uri: Uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
 
         val intent = Intent(Intent.ACTION_VIEW).apply {
             setDataAndType(uri, "application/vnd.android.package-archive")

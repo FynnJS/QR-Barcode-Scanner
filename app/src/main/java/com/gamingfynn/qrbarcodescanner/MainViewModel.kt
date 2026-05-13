@@ -25,7 +25,12 @@ class MainViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(MainUiState())
     val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
 
+    private var hasCheckedForUpdates = false
+
     fun checkForUpdates(currentVersion: String) {
+        if (hasCheckedForUpdates) return
+        hasCheckedForUpdates = true
+
         viewModelScope.launch {
             val info = updateManager.checkForUpdates(currentVersion)
             if (info != null) {
@@ -51,6 +56,7 @@ class MainViewModel @Inject constructor(
 
     fun startUpdate() {
         _uiState.value.updateInfo?.let { info ->
+            if (_uiState.value.isDownloading) return
             viewModelScope.launch {
                 _uiState.update { it.copy(isDownloading = true) }
                 updateManager.downloadAndInstallApk(info.downloadUrl)

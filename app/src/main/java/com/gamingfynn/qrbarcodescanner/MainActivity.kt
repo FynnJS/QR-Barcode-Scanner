@@ -18,10 +18,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
@@ -37,7 +37,7 @@ import com.gamingfynn.qrbarcodescanner.ui.theme.QRScannerTheme
 import com.gamingfynn.qrbarcodescanner.util.LocaleHelper
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -51,14 +51,14 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         
-        // Apply persisted locale on start
-        runBlocking {
+        lifecycleScope.launch {
+            // Apply persisted locale on start
             val lang = settingsDataStore.appLanguageFlow.first()
             LocaleHelper.applyLocale(lang)
+            
+            // Check for updates
+            viewModel.checkForUpdates(BuildConfig.VERSION_NAME)
         }
-        
-        // Check for updates
-        viewModel.checkForUpdates(BuildConfig.VERSION_NAME)
 
         enableEdgeToEdge()
         

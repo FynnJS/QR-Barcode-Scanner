@@ -23,7 +23,8 @@ object ExportManager {
     }
 
     private fun shareFile(context: Context, file: File, mimeType: String) {
-        val uri = FileProvider.getUriForFile(context, "${context.packageName}.provider", file)
+        // Use the correct authority as defined in AndroidManifest.xml
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = mimeType
             putExtra(Intent.EXTRA_STREAM, uri)
