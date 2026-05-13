@@ -24,24 +24,29 @@ class SettingsViewModel @Inject constructor(
 ) : ViewModel() {
 
     val uiState: StateFlow<SettingsUiState> = combine(
-        listOf<Flow<Any?>>(
+        combine(
             settingsDataStore.darkModeFlow,
             settingsDataStore.dynamicColorFlow,
             settingsDataStore.hapticFeedbackFlow,
             settingsDataStore.soundFeedbackFlow,
-            settingsDataStore.scanCooldownFlow,
-            settingsDataStore.appLanguageFlow
-        )
-    ) { flows ->
-        SettingsUiState(
-            darkMode = flows[0] as String,
-            dynamicColor = flows[1] as Boolean,
-            hapticFeedback = flows[2] as Boolean,
-            soundFeedback = flows[3] as Boolean,
-            scanCooldown = flows[4] as Long,
-            appLanguage = flows[5] as String
-        )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), SettingsUiState())
+            settingsDataStore.scanCooldownFlow
+        ) { darkMode, dynamicColor, haptic, sound, cooldown ->
+            SettingsUiState(
+                darkMode = darkMode,
+                dynamicColor = dynamicColor,
+                hapticFeedback = haptic,
+                soundFeedback = sound,
+                scanCooldown = cooldown
+            )
+        },
+        settingsDataStore.appLanguageFlow
+    ) { state, language ->
+        state.copy(appLanguage = language)
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = SettingsUiState()
+    )
 
     fun setDarkMode(mode: String) {
         viewModelScope.launch {
