@@ -17,14 +17,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.gamingfynn.qrbarcodescanner.MainViewModel
 import com.gamingfynn.qrbarcodescanner.R
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
-    viewModel: SettingsViewModel = hiltViewModel()
+    viewModel: SettingsViewModel = hiltViewModel(),
+    mainViewModel: MainViewModel
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val mainUiState by mainViewModel.uiState.collectAsState()
 
     Scaffold(
         topBar = {
@@ -45,6 +48,45 @@ fun SettingsScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            // Update Card if available
+            mainUiState.updateInfo?.let { info ->
+                ElevatedCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+                    shape = MaterialTheme.shapes.large
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.SystemUpdate, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                            Spacer(Modifier.width(12.dp))
+                            Text(
+                                "Update verfügbar: v${info.versionName}",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        info.releaseNotes?.let {
+                            Text(it, style = MaterialTheme.typography.bodySmall, maxLines = 3)
+                            Spacer(Modifier.height(12.dp))
+                        }
+                        Button(
+                            onClick = mainViewModel::startUpdate,
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = !mainUiState.isDownloading
+                        ) {
+                            if (mainUiState.isDownloading) {
+                                CircularProgressIndicator(modifier = Modifier.size(20.dp), color = MaterialTheme.colorScheme.onPrimary)
+                            } else {
+                                Icon(Icons.Default.Download, contentDescription = null)
+                                Spacer(Modifier.width(8.dp))
+                                Text("Jetzt aktualisieren")
+                            }
+                        }
+                    }
+                }
+            }
+
             SettingsSection(title = stringResource(R.string.dark_mode), icon = Icons.Default.BrightnessMedium) {
                 Column(modifier = Modifier.padding(top = 8.dp)) {
                     val modes = listOf("system", "light", "dark")

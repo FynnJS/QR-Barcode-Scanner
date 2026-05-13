@@ -3,8 +3,11 @@ package com.gamingfynn.qrbarcodescanner
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.QrCode
@@ -12,9 +15,13 @@ import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
@@ -28,12 +35,8 @@ import com.gamingfynn.qrbarcodescanner.ui.scanner.ScannerScreen
 import com.gamingfynn.qrbarcodescanner.ui.settings.SettingsScreen
 import com.gamingfynn.qrbarcodescanner.ui.theme.QRScannerTheme
 import com.gamingfynn.qrbarcodescanner.util.LocaleHelper
-import com.gamingfynn.qrbarcodescanner.util.UpdateManager
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import javax.inject.Inject
 
@@ -42,9 +45,8 @@ class MainActivity : AppCompatActivity() {
 
     @Inject
     lateinit var settingsDataStore: SettingsDataStore
-    
-    @Inject
-    lateinit var updateManager: UpdateManager
+
+    private val viewModel: MainViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -56,14 +58,7 @@ class MainActivity : AppCompatActivity() {
         }
         
         // Check for updates
-        CoroutineScope(Dispatchers.Main).launch {
-            val downloadUrl = updateManager.checkForUpdates(BuildConfig.VERSION_CODE.toLong())
-            if (downloadUrl != null) {
-                // In a real app, show a dialog first. 
-                // For this request, we'll assume the user wants the logic ready.
-                updateManager.downloadAndInstallApk(downloadUrl)
-            }
-        }
+        viewModel.checkForUpdates(BuildConfig.VERSION_NAME)
 
         enableEdgeToEdge()
         
@@ -81,7 +76,7 @@ class MainActivity : AppCompatActivity() {
                 darkTheme = darkTheme,
                 dynamicColor = dynamicColor
             ) {
-                MainScreen()
+                MainScreen(viewModel)
             }
         }
     }
@@ -95,8 +90,10 @@ sealed class Screen(val route: String, val resourceId: Int, val icon: ImageVecto
 }
 
 @Composable
-fun MainScreen() {
+fun MainScreen(viewModel: MainViewModel) {
     val navController = rememberNavController()
+    val uiState by viewModel.uiState.collectAsState()
+    
     val items = listOf(
         Screen.Scanner,
         Screen.History,
@@ -110,8 +107,24 @@ fun MainScreen() {
                 val navBackStackEntry by navController.currentBackStackEntryAsState()
                 val currentDestination = navBackStackEntry?.destination
                 items.forEach { screen ->
+                    val hasUpdate = screen is Screen.Settings && uiState.updateInfo != null
+                    
                     NavigationBarItem(
-                        icon = { Icon(screen.icon, contentDescription = null) },
+                        icon = {
+                            Box {
+                                Icon(screen.icon, contentDescription = null)
+                                if (hasUpdate) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(8.dp)
+                                            .align(Alignment.BottomEnd)
+                                            .offset(x = 2.dp, y = 2.dp)
+                                            .clip(CircleShape)
+                                            .background(MaterialTheme.colorScheme.error)
+                                    )
+                                }
+                            }
+                        },
                         label = { Text(stringResource(screen.resourceId)) },
                         selected = currentDestination?.hierarchy?.any { it.route == screen.route } == true,
                         onClick = {
@@ -133,10 +146,14 @@ fun MainScreen() {
             startDestination = Screen.Scanner.route,
             modifier = Modifier.padding(innerPadding)
         ) {
-            composable(Screen.Scanner.route) { ScannerScreen() }
+            composable(Screen.Scanner.route) { 
+                ScannerScreen(mainViewModel = viewModel) 
+            }
             composable(Screen.History.route) { HistoryScreen() }
             composable(Screen.Generator.route) { GeneratorScreen() }
-            composable(Screen.Settings.route) { SettingsScreen() }
+            composable(Screen.Settings.route) { 
+                SettingsScreen(mainViewModel = viewModel) 
+            }
         }
     }
 }

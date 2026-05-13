@@ -1,0 +1,61 @@
+package com.gamingfynn.qrbarcodescanner
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.gamingfynn.qrbarcodescanner.data.datastore.SettingsDataStore
+import com.gamingfynn.qrbarcodescanner.util.UpdateInfo
+import com.gamingfynn.qrbarcodescanner.util.UpdateManager
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+data class MainUiState(
+    val updateInfo: UpdateInfo? = null,
+    val showBanner: Boolean = false,
+    val isDownloading: Boolean = false
+)
+
+@HiltViewModel
+class MainViewModel @Inject constructor(
+    private val updateManager: UpdateManager,
+    private val settingsDataStore: SettingsDataStore
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(MainUiState())
+    val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
+
+    fun checkForUpdates(currentVersion: String) {
+        viewModelScope.launch {
+            val info = updateManager.checkForUpdates(currentVersion)
+            if (info != null) {
+                val dismissedVersion = settingsDataStore.updateBannerDismissedVersionFlow.first()
+                _uiState.update { 
+                    it.copy(
+                        updateInfo = info,
+                        showBanner = dismissedVersion != info.versionName
+                    )
+                }
+            }
+        }
+    }
+
+    fun dismissBanner() {
+        viewModelScope.launch {
+            _uiState.value.updateInfo?.let { info ->
+                settingsDataStore.setUpdateBannerDismissedVersion(info.versionName)
+                _uiState.update { it.copy(showBanner = false) }
+            }
+        }
+    }
+
+    fun startUpdate() {
+        _uiState.value.updateInfo?.let { info ->
+            viewModelScope.launch {
+                _uiState.update { it.copy(isDownloading = true) }
+                updateManager.downloadAndInstallApk(info.downloadUrl)
+                _uiState.update { it.copy(isDownloading = false) }
+            }
+        }
+    }
+}

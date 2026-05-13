@@ -15,15 +15,21 @@ import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
 
+data class UpdateInfo(
+    val versionName: String,
+    val downloadUrl: String,
+    val releaseNotes: String? = null
+)
+
 @Singleton
 class UpdateManager @Inject constructor(
     @ApplicationContext private val context: Context
 ) {
     private val client = OkHttpClient()
-    private val GITHUB_OWNER = "FynnJS" // User needs to update this
-    private val GITHUB_REPO = "QR-Barcode-Scanner"     // User needs to update this
+    private val GITHUB_OWNER = "FynnJS"
+    private val GITHUB_REPO = "QR-Barcode-Scanner"
 
-    suspend fun checkForUpdates(currentVersionCode: Long): String? {
+    suspend fun checkForUpdates(currentVersionName: String): UpdateInfo? {
         return withContext(Dispatchers.IO) {
             try {
                 val url = "https://api.github.com/repos/$GITHUB_OWNER/$GITHUB_REPO/releases/latest"
@@ -31,11 +37,11 @@ class UpdateManager @Inject constructor(
                 val response = client.newCall(request).execute()
                 val json = JSONObject(response.body?.string() ?: "")
                 
-                // Assuming tag_name is "v1.1" or similar, or you can use a custom field
-                // For simplicity, let's just check if the tag is different
-                val latestTag = json.getString("tag_name")
+                val latestTag = json.getString("tag_name") // e.g., "v1.2"
+                val latestVersion = latestTag.removePrefix("v")
                 
-                // Find the APK asset
+                if (latestVersion == currentVersionName) return@withContext null
+
                 val assets = json.getJSONArray("assets")
                 var downloadUrl: String? = null
                 for (i in 0 until assets.length()) {
@@ -46,7 +52,13 @@ class UpdateManager @Inject constructor(
                     }
                 }
                 
-                downloadUrl
+                if (downloadUrl != null) {
+                    UpdateInfo(
+                        versionName = latestVersion,
+                        downloadUrl = downloadUrl,
+                        releaseNotes = json.optString("body")
+                    )
+                } else null
             } catch (e: Exception) {
                 e.printStackTrace()
                 null
@@ -76,11 +88,7 @@ class UpdateManager @Inject constructor(
     }
 
     private fun installApk(file: File) {
-        val uri: Uri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-        } else {
-            Uri.fromFile(file)
-        }
+        val uri: Uri = FileProvider.getUriForFile(context, "${context.packageName}.provider", file)
 
         val intent = Intent(Intent.ACTION_VIEW).apply {
             setDataAndType(uri, "application/vnd.android.package-archive")

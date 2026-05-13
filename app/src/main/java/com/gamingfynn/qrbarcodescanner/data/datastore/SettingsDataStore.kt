@@ -24,6 +24,7 @@ class SettingsDataStore @Inject constructor(
         val SCAN_COOLDOWN = longPreferencesKey("scan_cooldown")
         val APP_LANGUAGE = stringPreferencesKey("app_language")
         val BATCH_MODE = booleanPreferencesKey("batch_mode")
+        val UPDATE_BANNER_DISMISSED_VERSION = stringPreferencesKey("update_banner_dismissed_version")
     }
 
     val darkModeFlow: Flow<String> = context.dataStore.data.map { it[DARK_MODE] ?: "system" }
@@ -33,6 +34,7 @@ class SettingsDataStore @Inject constructor(
     val scanCooldownFlow: Flow<Long> = context.dataStore.data.map { it[SCAN_COOLDOWN] ?: 200L }
     val appLanguageFlow: Flow<String> = context.dataStore.data.map { it[APP_LANGUAGE] ?: "en" }
     val batchModeFlow: Flow<Boolean> = context.dataStore.data.map { it[BATCH_MODE] ?: false }
+    val updateBannerDismissedVersionFlow: Flow<String> = context.dataStore.data.map { it[UPDATE_BANNER_DISMISSED_VERSION] ?: "" }
 
     suspend fun setDarkMode(mode: String) {
         context.dataStore.edit { it[DARK_MODE] = mode }
@@ -60,5 +62,9 @@ class SettingsDataStore @Inject constructor(
 
     suspend fun setBatchMode(enabled: Boolean) {
         context.dataStore.edit { it[BATCH_MODE] = enabled }
+    }
+
+    suspend fun setUpdateBannerDismissedVersion(version: String) {
+        context.dataStore.edit { it[UPDATE_BANNER_DISMISSED_VERSION] = version }
     }
 }
