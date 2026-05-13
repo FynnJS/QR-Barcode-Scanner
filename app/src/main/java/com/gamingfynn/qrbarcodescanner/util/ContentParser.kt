@@ -1,34 +1,41 @@
 package com.gamingfynn.qrbarcodescanner.util
 
+import com.gamingfynn.qrbarcodescanner.domain.model.ScanCategory
 import com.gamingfynn.qrbarcodescanner.domain.model.ScanContent
 
 object ContentParser {
-    fun parse(rawValue: String): ScanContent {
+    fun parse(rawValue: String): Pair<ScanContent, ScanCategory> {
         return when {
             rawValue.startsWith("http://", true) || rawValue.startsWith("https://", true) -> {
-                ScanContent.Url(rawValue)
+                ScanContent.Url(rawValue) to ScanCategory.URL
             }
             rawValue.startsWith("WIFI:", true) -> {
-                parseWifi(rawValue)
+                parseWifi(rawValue) to ScanCategory.WIFI
             }
             rawValue.startsWith("MATMSG:", true) || rawValue.startsWith("mailto:", true) -> {
-                parseEmail(rawValue)
+                parseEmail(rawValue) to ScanCategory.EMAIL
             }
             rawValue.startsWith("tel:", true) -> {
-                ScanContent.Phone(rawValue.substringAfter("tel:"))
+                ScanContent.Phone(rawValue.substringAfter("tel:")) to ScanCategory.PHONE
             }
             rawValue.startsWith("BEGIN:VCARD", true) -> {
-                parseVCard(rawValue)
+                parseVCard(rawValue) to ScanCategory.CONTACT
             }
-            else -> ScanContent.Text(rawValue)
+            else -> {
+                // Check if it's a numeric barcode (potentially a product)
+                if (rawValue.all { it.isDigit() } && (rawValue.length == 8 || rawValue.length == 12 || rawValue.length == 13)) {
+                    ScanContent.Text(rawValue) to ScanCategory.PRODUCT
+                } else {
+                    ScanContent.Text(rawValue) to ScanCategory.TEXT
+                }
+            }
         }
     }
 
     private fun parseWifi(rawValue: String): ScanContent.Wifi {
-        // WIFI:S:SSID;T:WPA;P:password;;
-        val ssid = rawValue.substringAfter("S:").substringBefore(";")
-        val password = rawValue.substringAfter("P:").substringBefore(";")
-        val encryption = rawValue.substringAfter("T:").substringBefore(";")
+        val ssid = rawValue.substringAfter("S:", "").substringBefore(";")
+        val password = rawValue.substringAfter("P:", "").substringBefore(";")
+        val encryption = rawValue.substringAfter("T:", "").substringBefore(";")
         return ScanContent.Wifi(ssid, password, encryption)
     }
 
@@ -39,10 +46,9 @@ object ContentParser {
             val body = rawValue.substringAfter("body=", "").substringBefore("&")
             ScanContent.Email(address, subject.ifEmpty { null }, body.ifEmpty { null })
         } else {
-            // MATMSG:TO:address;SUB:subject;BODY:body;;
-            val address = rawValue.substringAfter("TO:").substringBefore(";")
-            val subject = rawValue.substringAfter("SUB:").substringBefore(";")
-            val body = rawValue.substringAfter("BODY:").substringBefore(";")
+            val address = rawValue.substringAfter("TO:", "").substringBefore(";")
+            val subject = rawValue.substringAfter("SUB:", "").substringBefore(";")
+            val body = rawValue.substringAfter("BODY:", "").substringBefore(";")
             ScanContent.Email(address, subject.ifEmpty { null }, body.ifEmpty { null })
         }
     }

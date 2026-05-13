@@ -9,5 +9,7 @@ data class ScanEntity(
     val rawValue: String,
     val type: String,
     val timestamp: Long,
-    val note: String? = null
+    val note: String? = null,
+    val category: String = "OTHER",
+    val isFavorite: Boolean = false
 )

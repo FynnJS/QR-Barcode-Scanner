@@ -2,6 +2,7 @@ package com.gamingfynn.qrbarcodescanner.data.repository
 
 import com.gamingfynn.qrbarcodescanner.data.db.ScanDao
 import com.gamingfynn.qrbarcodescanner.data.db.ScanEntity
+import com.gamingfynn.qrbarcodescanner.domain.model.ScanCategory
 import com.gamingfynn.qrbarcodescanner.domain.model.ScanResult
 import com.gamingfynn.qrbarcodescanner.util.ContentParser
 import kotlinx.coroutines.flow.Flow
@@ -25,6 +26,10 @@ class ScanHistoryRepository @Inject constructor(
         }
     }
 
+    suspend fun updateScan(result: ScanResult) {
+        scanDao.insertScan(result.toEntity())
+    }
+
     suspend fun deleteScan(result: ScanResult) {
         scanDao.deleteScan(result.toEntity())
     }
@@ -38,13 +43,16 @@ class ScanHistoryRepository @Inject constructor(
     }
 
     private fun ScanEntity.toDomain(): ScanResult {
+        val (content, _) = ContentParser.parse(rawValue)
         return ScanResult(
             id = id,
             rawValue = rawValue,
             type = type,
             timestamp = timestamp,
             note = note,
-            content = ContentParser.parse(rawValue)
+            content = content,
+            category = try { ScanCategory.valueOf(category) } catch(e: Exception) { ScanCategory.OTHER },
+            isFavorite = isFavorite
         )
     }
 
@@ -54,7 +62,9 @@ class ScanHistoryRepository @Inject constructor(
             rawValue = rawValue,
             type = type,
             timestamp = timestamp,
-            note = note
+            note = note,
+            category = category.name,
+            isFavorite = isFavorite
         )
     }
 }

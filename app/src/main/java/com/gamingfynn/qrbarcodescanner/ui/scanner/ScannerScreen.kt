@@ -4,16 +4,24 @@ import android.Manifest
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.FlashlightOff
-import androidx.compose.material.icons.filled.FlashlightOn
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.gamingfynn.qrbarcodescanner.ui.components.PermissionDialog
 import com.gamingfynn.qrbarcodescanner.ui.components.ResultBottomSheet
@@ -42,21 +50,75 @@ fun ScannerScreen(
             
             ScanFrame()
 
-            IconButton(
-                onClick = viewModel::toggleTorch,
+            // Top Controls
+            Row(
                 modifier = Modifier
-                    .align(Alignment.TopEnd)
+                    .fillMaxWidth()
                     .padding(16.dp)
                     .padding(top = 32.dp),
-                colors = IconButtonDefaults.iconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.5f)
-                )
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    imageVector = if (uiState.isTorchEnabled) Icons.Default.FlashlightOn else Icons.Default.FlashlightOff,
-                    contentDescription = "Toggle Torch",
-                    tint = MaterialTheme.colorScheme.onSurface
+                // Batch Mode Toggle
+                FilterChip(
+                    selected = uiState.isBatchMode,
+                    onClick = viewModel::toggleBatchMode,
+                    label = { Text("Batch Mode", color = Color.White) },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = if (uiState.isBatchMode) Icons.Default.Layers else Icons.Default.LayersClear,
+                            contentDescription = null,
+                            tint = if (uiState.isBatchMode) MaterialTheme.colorScheme.primary else Color.White
+                        )
+                    },
+                    colors = FilterChipDefaults.filterChipColors(
+                        containerColor = Color.Black.copy(alpha = 0.5f),
+                        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.8f)
+                    ),
+                    border = null
                 )
+
+                // Torch Toggle
+                IconButton(
+                    onClick = viewModel::toggleTorch,
+                    colors = IconButtonDefaults.iconButtonColors(
+                        containerColor = Color.Black.copy(alpha = 0.5f)
+                    )
+                ) {
+                    Icon(
+                        imageVector = if (uiState.isTorchEnabled) Icons.Default.FlashlightOn else Icons.Default.FlashlightOff,
+                        contentDescription = "Toggle Torch",
+                        tint = Color.White
+                    )
+                }
+            }
+
+            // Batch Scan Count Indicator
+            AnimatedVisibility(
+                visible = uiState.isBatchMode && uiState.batchScanCount > 0,
+                enter = fadeIn(),
+                exit = fadeOut(),
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 100.dp)
+            ) {
+                Surface(
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    shape = CircleShape,
+                    tonalElevation = 4.dp,
+                    shadowElevation = 4.dp
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Default.DoneAll, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = "${uiState.batchScanCount} Scans gespeichert",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
             }
         }
     } else {

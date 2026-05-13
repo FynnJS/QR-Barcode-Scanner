@@ -23,6 +23,7 @@ class SettingsDataStore @Inject constructor(
         val SOUND_FEEDBACK = booleanPreferencesKey("sound_feedback")
         val SCAN_COOLDOWN = longPreferencesKey("scan_cooldown")
         val APP_LANGUAGE = stringPreferencesKey("app_language")
+        val BATCH_MODE = booleanPreferencesKey("batch_mode")
     }
 
     val darkModeFlow: Flow<String> = context.dataStore.data.map { it[DARK_MODE] ?: "system" }
@@ -31,6 +32,7 @@ class SettingsDataStore @Inject constructor(
     val soundFeedbackFlow: Flow<Boolean> = context.dataStore.data.map { it[SOUND_FEEDBACK] ?: true }
     val scanCooldownFlow: Flow<Long> = context.dataStore.data.map { it[SCAN_COOLDOWN] ?: 200L }
     val appLanguageFlow: Flow<String> = context.dataStore.data.map { it[APP_LANGUAGE] ?: "en" }
+    val batchModeFlow: Flow<Boolean> = context.dataStore.data.map { it[BATCH_MODE] ?: false }
 
     suspend fun setDarkMode(mode: String) {
         context.dataStore.edit { it[DARK_MODE] = mode }
@@ -54,5 +56,9 @@ class SettingsDataStore @Inject constructor(
 
     suspend fun setAppLanguage(language: String) {
         context.dataStore.edit { it[APP_LANGUAGE] = language }
+    }
+
+    suspend fun setBatchMode(enabled: Boolean) {
+        context.dataStore.edit { it[BATCH_MODE] = enabled }
     }
 }

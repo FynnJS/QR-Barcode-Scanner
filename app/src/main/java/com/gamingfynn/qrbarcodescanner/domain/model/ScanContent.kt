@@ -15,5 +15,7 @@ data class ScanResult(
     val type: String,
     val timestamp: Long = System.currentTimeMillis(),
     val note: String? = null,
-    val content: ScanContent
+    val content: ScanContent,
+    val category: ScanCategory = ScanCategory.OTHER,
+    val isFavorite: Boolean = false
 )
