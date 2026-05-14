@@ -29,7 +29,6 @@ import com.gamingfynn.qrbarcodescanner.util.ExportManager
 import java.text.SimpleDateFormat
 import java.util.*
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HistoryScreen(
     viewModel: HistoryViewModel = hiltViewModel()
@@ -38,22 +37,34 @@ fun HistoryScreen(
     val context = LocalContext.current
     val scrollState = rememberScrollState()
 
-    Scaffold(
-        topBar = {
-            LargeTopAppBar(
-                title = { Text(stringResource(R.string.history)) },
-                actions = {
-                    IconButton(onClick = { ExportManager.exportToCsv(context, uiState.scans) }) {
-                        Icon(Icons.Default.Share, contentDescription = "Export")
-                    }
-                    IconButton(onClick = viewModel::clearHistory) {
-                        Icon(Icons.Default.DeleteSweep, contentDescription = "Clear History")
-                    }
-                }
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .windowInsetsPadding(WindowInsets.safeDrawing)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = stringResource(R.string.history),
+                style = MaterialTheme.typography.headlineLarge,
+                fontWeight = FontWeight.ExtraBold
             )
+            Row {
+                IconButton(onClick = { ExportManager.exportToCsv(context, uiState.scans) }) {
+                    Icon(Icons.Default.Share, contentDescription = "Export")
+                }
+                IconButton(onClick = viewModel::clearHistory) {
+                    Icon(Icons.Default.DeleteSweep, contentDescription = "Clear History")
+                }
+            }
         }
-    ) { padding ->
-        Column(modifier = Modifier.padding(padding)) {
+
+        Column(modifier = Modifier.fillMaxWidth()) {
             OutlinedTextField(
                 value = uiState.searchQuery,
                 onValueChange = viewModel::onSearchQueryChanged,

@@ -1,5 +1,18 @@
 # QR & Barcode Scanner - Release Notes
 
+## [1.1.2] - 2026-05-14
+### Fixed
+- **Layout Reset:** Removed redundant legacy Action Bar and fixed nested Scaffolds, resolving the issue where UI content was displayed too low.
+- **Stability Fix:** Resolved an infinite recreation loop related to locale initialization that caused the app to close automatically.
+- **Edge-to-Edge Support:** Properly implemented transparent status and navigation bars for a truly immersive experience.
+
+### Improved
+- **Professional Design:** 
+    - Refined typography and spacing across all screens.
+    - Updated `Settings`, `Generator`, and `History` screens with a cleaner, more modern look.
+    - Improved Scanner overlay and system banner animations.
+    - Material 3 integration refined with better color schemes and elevation.
+
 ## [1.1.1] - 2026-05-12
 ### Fixed
 - **Update System Stability:** Fixed a bug that could cause an infinite update loop or app crashes when checking for new versions.

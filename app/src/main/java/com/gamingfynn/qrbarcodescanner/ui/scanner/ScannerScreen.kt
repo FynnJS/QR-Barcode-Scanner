@@ -52,11 +52,12 @@ fun ScannerScreen(
             // Update Banner
             AnimatedVisibility(
                 visible = mainUiState.showBanner && mainUiState.updateInfo != null,
-                enter = slideInVertically() + fadeIn(),
-                exit = slideOutVertically() + fadeOut(),
+                enter = slideInVertically { -it } + fadeIn(),
+                exit = slideOutVertically { -it } + fadeOut(),
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .padding(top = 48.dp, start = 16.dp, end = 16.dp)
+                    .windowInsetsPadding(WindowInsets.statusBars)
+                    .padding(16.dp)
             ) {
                 Card(
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
@@ -90,8 +91,8 @@ fun ScannerScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(16.dp)
-                    .padding(top = 32.dp),
+                    .windowInsetsPadding(WindowInsets.statusBars)
+                    .padding(16.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {

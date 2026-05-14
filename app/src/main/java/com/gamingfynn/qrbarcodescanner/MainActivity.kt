@@ -49,18 +49,19 @@ class MainActivity : AppCompatActivity() {
     private val viewModel: MainViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         
         lifecycleScope.launch {
-            // Apply persisted locale on start
+            // Apply persisted locale on start only if it differs from current
             val lang = settingsDataStore.appLanguageFlow.first()
-            LocaleHelper.applyLocale(lang)
+            if (LocaleHelper.getLocale() != lang) {
+                LocaleHelper.applyLocale(lang)
+            }
             
             // Check for updates
             viewModel.checkForUpdates(BuildConfig.VERSION_NAME)
         }
-
-        enableEdgeToEdge()
         
         setContent {
             val darkMode by settingsDataStore.darkModeFlow.collectAsState(initial = "system")
@@ -139,7 +140,8 @@ fun MainScreen(viewModel: MainViewModel) {
                     )
                 }
             }
-        }
+        },
+        contentWindowInsets = WindowInsets(0, 0, 0, 0)
     ) { innerPadding ->
         NavHost(
             navController,
