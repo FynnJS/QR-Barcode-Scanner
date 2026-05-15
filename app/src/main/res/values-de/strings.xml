@@ -49,6 +49,8 @@
     <string name="total_scans">Gesamtanzahl Scans</string>
     <string name="scans_by_category">Scans nach Kategorie</string>
     <string name="items_selected">ausgewählt</string>
+    <string name="no_qr_found">Kein QR-Code im Bild gefunden</string>
+    <string name="gallery">Galerie</string>
     <string name="qr_color">QR-Code Farbe</string>
     <string name="bg_color">Hintergrundfarbe</string>
     <string name="qr_size">Größe</string>

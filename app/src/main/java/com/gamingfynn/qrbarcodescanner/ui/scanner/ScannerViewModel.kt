@@ -1,5 +1,7 @@
 package com.gamingfynn.qrbarcodescanner.ui.scanner
 
+import android.content.Context
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gamingfynn.qrbarcodescanner.data.datastore.SettingsDataStore
@@ -7,6 +9,10 @@ import com.gamingfynn.qrbarcodescanner.data.db.ScanDao
 import com.gamingfynn.qrbarcodescanner.data.db.ScanEntity
 import com.gamingfynn.qrbarcodescanner.domain.model.ScanResult
 import com.gamingfynn.qrbarcodescanner.util.ContentParser
+import com.google.mlkit.vision.barcode.BarcodeScannerOptions
+import com.google.mlkit.vision.barcode.BarcodeScanning
+import com.google.mlkit.vision.barcode.common.Barcode
+import com.google.mlkit.vision.common.InputImage
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -17,7 +23,8 @@ data class ScannerUiState(
     val isTorchEnabled: Boolean = false,
     val zoomRatio: Float = 1f,
     val isBatchMode: Boolean = false,
-    val batchScanCount: Int = 0
+    val batchScanCount: Int = 0,
+    val errorMessage: String? = null
 )
 
 @HiltViewModel
@@ -31,6 +38,12 @@ class ScannerViewModel @Inject constructor(
 
     private var lastScanTime = 0L
     private var isProcessing = false
+
+    private val barcodeScanner = BarcodeScanning.getClient(
+        BarcodeScannerOptions.Builder()
+            .setBarcodeFormats(Barcode.FORMAT_ALL_FORMATS)
+            .build()
+    )
 
     init {
         viewModelScope.launch {
@@ -78,6 +91,32 @@ class ScannerViewModel @Inject constructor(
                 )
             )
         }
+    }
+
+    fun scanFromGallery(context: Context, uri: Uri, noQrFoundLabel: String) {
+        viewModelScope.launch {
+            try {
+                val image = InputImage.fromFilePath(context, uri)
+                barcodeScanner.process(image)
+                    .addOnSuccessListener { barcodes ->
+                        if (barcodes.isNotEmpty()) {
+                            val barcode = barcodes[0]
+                            barcode.rawValue?.let { onBarcodeScanned(it, barcode.format.toString()) }
+                        } else {
+                            _uiState.update { it.copy(errorMessage = noQrFoundLabel) }
+                        }
+                    }
+                    .addOnFailureListener {
+                        _uiState.update { it.copy(errorMessage = noQrFoundLabel) }
+                    }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(errorMessage = noQrFoundLabel) }
+            }
+        }
+    }
+
+    fun clearError() {
+        _uiState.update { it.copy(errorMessage = null) }
     }
 
     fun onDismissBottomSheet() {

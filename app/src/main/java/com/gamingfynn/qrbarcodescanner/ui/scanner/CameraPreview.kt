@@ -6,8 +6,10 @@ import android.view.ViewGroup
 import androidx.camera.core.*
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
@@ -22,7 +24,8 @@ fun CameraPreview(
     modifier: Modifier = Modifier,
     isTorchEnabled: Boolean = false,
     zoomRatio: Float = 1f,
-    onBarcodeScanned: (String, String) -> Unit
+    onBarcodeScanned: (String, String) -> Unit,
+    onZoomChanged: (Float) -> Unit
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -39,7 +42,15 @@ fun CameraPreview(
     var camera: Camera? by remember { mutableStateOf(null) }
 
     AndroidView(
-        modifier = modifier,
+        modifier = modifier.pointerInput(Unit) {
+            detectTransformGestures { _, _, zoom, _ ->
+                val currentZoom = camera?.cameraInfo?.zoomState?.value?.zoomRatio ?: 1f
+                val minZoom = camera?.cameraInfo?.zoomState?.value?.minZoomRatio ?: 1f
+                val maxZoom = camera?.cameraInfo?.zoomState?.value?.maxZoomRatio ?: 1f
+                val nextZoom = (currentZoom * zoom).coerceIn(minZoom, maxZoom)
+                onZoomChanged(nextZoom)
+            }
+        },
         factory = { ctx ->
             PreviewView(ctx).apply {
                 scaleType = PreviewView.ScaleType.FILL_CENTER

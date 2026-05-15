@@ -4,6 +4,9 @@ import android.Manifest
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -16,10 +19,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.gamingfynn.qrbarcodescanner.MainViewModel
+import com.gamingfynn.qrbarcodescanner.R
 import com.gamingfynn.qrbarcodescanner.ui.components.PermissionDialog
 import com.gamingfynn.qrbarcodescanner.ui.components.ResultBottomSheet
 import com.gamingfynn.qrbarcodescanner.ui.components.ScanFrame
@@ -27,7 +32,7 @@ import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.isGranted
 import com.google.accompanist.permissions.rememberPermissionState
 
-@OptIn(ExperimentalPermissionsApi::class)
+@OptIn(ExperimentalPermissionsApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun ScannerScreen(
     viewModel: ScannerViewModel = hiltViewModel(),
@@ -37,6 +42,22 @@ fun ScannerScreen(
     val mainUiState by mainViewModel.uiState.collectAsState()
     val cameraPermissionState = rememberPermissionState(Manifest.permission.CAMERA)
     val context = LocalContext.current
+    val snackbarHostState = remember { SnackbarHostState() }
+    val noQrLabel = stringResource(R.string.no_qr_found)
+
+    val galleryLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia(),
+        onResult = { uri ->
+            uri?.let { viewModel.scanFromGallery(context, it, noQrLabel) }
+        }
+    )
+
+    LaunchedEffect(uiState.errorMessage) {
+        uiState.errorMessage?.let {
+            snackbarHostState.showSnackbar(it)
+            viewModel.clearError()
+        }
+    }
 
     if (cameraPermissionState.status.isGranted) {
         Box(modifier = Modifier.fillMaxSize()) {
@@ -44,7 +65,8 @@ fun ScannerScreen(
                 modifier = Modifier.fillMaxSize(),
                 isTorchEnabled = uiState.isTorchEnabled,
                 zoomRatio = uiState.zoomRatio,
-                onBarcodeScanned = viewModel::onBarcodeScanned
+                onBarcodeScanned = viewModel::onBarcodeScanned,
+                onZoomChanged = viewModel::onZoomChanged
             )
             
             ScanFrame()
@@ -115,18 +137,34 @@ fun ScannerScreen(
                     border = null
                 )
 
-                // Torch Toggle
-                IconButton(
-                    onClick = viewModel::toggleTorch,
-                    colors = IconButtonDefaults.iconButtonColors(
-                        containerColor = Color.Black.copy(alpha = 0.5f)
-                    )
-                ) {
-                    Icon(
-                        imageVector = if (uiState.isTorchEnabled) Icons.Default.FlashlightOn else Icons.Default.FlashlightOff,
-                        contentDescription = "Toggle Torch",
-                        tint = Color.White
-                    )
+                Row {
+                    // Gallery Button
+                    IconButton(
+                        onClick = { 
+                            galleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                        },
+                        colors = IconButtonDefaults.iconButtonColors(
+                            containerColor = Color.Black.copy(alpha = 0.5f)
+                        )
+                    ) {
+                        Icon(Icons.Default.PhotoLibrary, contentDescription = "Gallery", tint = Color.White)
+                    }
+                    
+                    Spacer(Modifier.width(8.dp))
+
+                    // Torch Toggle
+                    IconButton(
+                        onClick = viewModel::toggleTorch,
+                        colors = IconButtonDefaults.iconButtonColors(
+                            containerColor = Color.Black.copy(alpha = 0.5f)
+                        )
+                    ) {
+                        Icon(
+                            imageVector = if (uiState.isTorchEnabled) Icons.Default.FlashlightOn else Icons.Default.FlashlightOff,
+                            contentDescription = "Toggle Torch",
+                            tint = Color.White
+                        )
+                    }
                 }
             }
 
@@ -157,6 +195,11 @@ fun ScannerScreen(
                     }
                 }
             }
+            
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 80.dp)
+            )
         }
     } else {
         PermissionDialog(
