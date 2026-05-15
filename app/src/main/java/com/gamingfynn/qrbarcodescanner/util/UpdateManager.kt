@@ -57,7 +57,7 @@ class UpdateManager @Inject constructor(
                     UpdateInfo(
                         versionName = latestVersion,
                         downloadUrl = downloadUrl,
-                        releaseNotes = json.optString("body")
+                        releaseNotes = json.optString("body", "")
                     )
                 } else null
             } catch (e: Exception) {
