@@ -41,119 +41,124 @@ fun HistoryScreen(
     var showStats by remember { mutableStateOf(false) }
     var editingScan by remember { mutableStateOf<ScanResult?>(null) }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .windowInsetsPadding(WindowInsets.safeDrawing)
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.background
     ) {
-        if (uiState.isSelectionMode) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = viewModel::clearSelection) {
-                        Icon(Icons.Default.Close, contentDescription = "Cancel")
-                    }
-                    Text(
-                        text = "${uiState.selectedIds.size} ${stringResource(R.string.items_selected)}",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-                IconButton(onClick = viewModel::deleteSelected) {
-                    Icon(Icons.Default.Delete, contentDescription = "Delete Selected", tint = MaterialTheme.colorScheme.error)
-                }
-            }
-        } else {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = stringResource(R.string.history),
-                    style = MaterialTheme.typography.headlineLarge,
-                    fontWeight = FontWeight.ExtraBold
-                )
-                Row {
-                    IconButton(onClick = { showStats = true }) {
-                        Icon(Icons.Default.BarChart, contentDescription = "Statistics")
-                    }
-                    IconButton(onClick = { ExportManager.exportToCsv(context, uiState.scans) }) {
-                        Icon(Icons.Default.Share, contentDescription = "Export")
-                    }
-                    IconButton(onClick = viewModel::clearHistory) {
-                        Icon(Icons.Default.DeleteSweep, contentDescription = "Clear History")
-                    }
-                }
-            }
-        }
-
-        Column(modifier = Modifier.fillMaxWidth()) {
-            OutlinedTextField(
-                value = uiState.searchQuery,
-                onValueChange = viewModel::onSearchQueryChanged,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                placeholder = { Text(stringResource(R.string.search_history)) },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                shape = CircleShape,
-                singleLine = true
-            )
-
-            // Category Filters
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(scrollState)
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                FilterChip(
-                    selected = uiState.selectedCategory == null,
-                    onClick = { viewModel.onCategorySelected(null) },
-                    label = { Text("Alle") }
-                )
-                
-                FilterChip(
-                    selected = uiState.showOnlyFavorites,
-                    onClick = viewModel::toggleFavoritesFilter,
-                    label = { Text("Favoriten") },
-                    leadingIcon = { Icon(Icons.Default.Star, contentDescription = null, modifier = Modifier.size(18.dp)) }
-                )
-
-                ScanCategory.entries.forEach { category ->
-                    FilterChip(
-                        selected = uiState.selectedCategory == category,
-                        onClick = { viewModel.onCategorySelected(category) },
-                        label = { Text(category.name) }
-                    )
-                }
-            }
-
-            if (uiState.scans.isEmpty()) {
-                EmptyHistoryState()
-            } else {
-                LazyColumn(
-                    contentPadding = PaddingValues(bottom = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+        ) {
+            if (uiState.isSelectionMode) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    items(uiState.scans, key = { it.id }) { scan ->
-                        HistoryItem(
-                            scan = scan,
-                            isSelected = uiState.selectedIds.contains(scan.id),
-                            onDelete = { viewModel.deleteScan(scan) },
-                            onToggleFavorite = { viewModel.toggleFavorite(scan) },
-                            onToggleSelection = { viewModel.toggleSelection(scan.id) },
-                            onEditNote = { editingScan = scan }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onClick = viewModel::clearSelection) {
+                            Icon(Icons.Default.Close, contentDescription = "Cancel")
+                        }
+                        Text(
+                            text = "${uiState.selectedIds.size} ${stringResource(R.string.items_selected)}",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold
                         )
+                    }
+                    IconButton(onClick = viewModel::deleteSelected) {
+                        Icon(Icons.Default.Delete, contentDescription = "Delete Selected", tint = MaterialTheme.colorScheme.error)
+                    }
+                }
+            } else {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = stringResource(R.string.history),
+                        style = MaterialTheme.typography.headlineLarge,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                    Row {
+                        IconButton(onClick = { showStats = true }) {
+                            Icon(Icons.Default.BarChart, contentDescription = "Statistics")
+                        }
+                        IconButton(onClick = { ExportManager.exportToCsv(context, uiState.scans) }) {
+                            Icon(Icons.Default.Share, contentDescription = "Export")
+                        }
+                        IconButton(onClick = viewModel::clearHistory) {
+                            Icon(Icons.Default.DeleteSweep, contentDescription = "Clear History")
+                        }
+                    }
+                }
+            }
+
+            Column(modifier = Modifier.fillMaxWidth()) {
+                OutlinedTextField(
+                    value = uiState.searchQuery,
+                    onValueChange = viewModel::onSearchQueryChanged,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    placeholder = { Text(stringResource(R.string.search_history)) },
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                    shape = CircleShape,
+                    singleLine = true
+                )
+
+                // Category Filters
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(scrollState)
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    FilterChip(
+                        selected = uiState.selectedCategory == null,
+                        onClick = { viewModel.onCategorySelected(null) },
+                        label = { Text("Alle") }
+                    )
+                    
+                    FilterChip(
+                        selected = uiState.showOnlyFavorites,
+                        onClick = viewModel::toggleFavoritesFilter,
+                        label = { Text("Favoriten") },
+                        leadingIcon = { Icon(Icons.Default.Star, contentDescription = null, modifier = Modifier.size(18.dp)) }
+                    )
+
+                    ScanCategory.entries.forEach { category ->
+                        FilterChip(
+                            selected = uiState.selectedCategory == category,
+                            onClick = { viewModel.onCategorySelected(category) },
+                            label = { Text(category.name) }
+                        )
+                    }
+                }
+
+                if (uiState.scans.isEmpty()) {
+                    EmptyHistoryState()
+                } else {
+                    LazyColumn(
+                        contentPadding = PaddingValues(bottom = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        items(uiState.scans, key = { it.id }) { scan ->
+                            HistoryItem(
+                                scan = scan,
+                                isSelected = uiState.selectedIds.contains(scan.id),
+                                onDelete = { viewModel.deleteScan(scan) },
+                                onToggleFavorite = { viewModel.toggleFavorite(scan) },
+                                onToggleSelection = { viewModel.toggleSelection(scan.id) },
+                                onEditNote = { editingScan = scan }
+                            )
+                        }
                     }
                 }
             }

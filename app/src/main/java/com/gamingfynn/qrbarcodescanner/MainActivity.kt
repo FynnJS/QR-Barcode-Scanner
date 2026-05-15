@@ -1,6 +1,7 @@
 package com.gamingfynn.qrbarcodescanner
 
 import android.os.Bundle
+import androidx.compose.animation.core.tween
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -157,58 +158,63 @@ fun MainScreen(viewModel: MainViewModel) {
         },
         contentWindowInsets = WindowInsets(0, 0, 0, 0)
     ) { innerPadding ->
-        Column(
+        Surface(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
+                .padding(innerPadding),
+            color = MaterialTheme.colorScheme.background
         ) {
-            // Global Update Banner
-            AnimatedVisibility(
-                visible = uiState.showBanner && uiState.updateInfo != null,
-                enter = slideInVertically { -it } + fadeIn(),
-                exit = slideOutVertically { -it } + fadeOut()
-            ) {
-                Card(
-                    modifier = Modifier.padding(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-                    shape = RoundedCornerShape(16.dp),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
+            Column(modifier = Modifier.fillMaxSize()) {
+                // Global Update Banner
+                AnimatedVisibility(
+                    visible = uiState.showBanner && uiState.updateInfo != null,
+                    enter = slideInVertically { -it } + fadeIn(),
+                    exit = slideOutVertically { -it } + fadeOut()
                 ) {
-                    Row(
-                        modifier = Modifier.padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                    Card(
+                        modifier = Modifier.padding(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+                        shape = RoundedCornerShape(16.dp),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
                     ) {
-                        Icon(Icons.Default.SystemUpdate, contentDescription = null)
-                        Spacer(Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                "Neue Version verfügbar: v${uiState.updateInfo?.versionName}",
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                        TextButton(onClick = viewModel::startUpdate) {
-                            Text("Update")
-                        }
-                        IconButton(onClick = viewModel::dismissBanner) {
-                            Icon(Icons.Default.Close, contentDescription = "Dismiss", modifier = Modifier.size(18.dp))
+                        Row(
+                            modifier = Modifier.padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Default.SystemUpdate, contentDescription = null)
+                            Spacer(Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    "Neue Version verfügbar: v${uiState.updateInfo?.versionName}",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                            TextButton(onClick = viewModel::startUpdate) {
+                                Text("Update")
+                            }
+                            IconButton(onClick = viewModel::dismissBanner) {
+                                Icon(Icons.Default.Close, contentDescription = "Dismiss", modifier = Modifier.size(18.dp))
+                            }
                         }
                     }
                 }
-            }
 
-            NavHost(
-                navController,
-                startDestination = Screen.Scanner.route,
-                modifier = Modifier.weight(1f)
-            ) {
-                composable(Screen.Scanner.route) { 
-                    ScannerScreen(mainViewModel = viewModel) 
-                }
-                composable(Screen.History.route) { HistoryScreen() }
-                composable(Screen.Generator.route) { GeneratorScreen() }
-                composable(Screen.Settings.route) { 
-                    SettingsScreen(mainViewModel = viewModel) 
+                NavHost(
+                    navController,
+                    startDestination = Screen.Scanner.route,
+                    modifier = Modifier.weight(1f),
+                    enterTransition = { fadeIn(animationSpec = tween(300)) },
+                    exitTransition = { fadeOut(animationSpec = tween(300)) }
+                ) {
+                    composable(Screen.Scanner.route) { 
+                        ScannerScreen(mainViewModel = viewModel) 
+                    }
+                    composable(Screen.History.route) { HistoryScreen() }
+                    composable(Screen.Generator.route) { GeneratorScreen() }
+                    composable(Screen.Settings.route) { 
+                        SettingsScreen(mainViewModel = viewModel) 
+                    }
                 }
             }
         }

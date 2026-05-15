@@ -55,13 +55,12 @@ class MainViewModel @Inject constructor(
     }
 
     fun startUpdate() {
-        _uiState.value.updateInfo?.let { info ->
-            if (_uiState.value.isDownloading) return
-            viewModelScope.launch {
-                _uiState.update { it.copy(isDownloading = true) }
-                updateManager.downloadAndInstallApk(info.downloadUrl)
-                _uiState.update { it.copy(isDownloading = false) }
-            }
+        val info = _uiState.value.updateInfo ?: return
+        if (_uiState.value.isDownloading) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isDownloading = true) }
+            updateManager.downloadAndInstallApk(info.downloadUrl)
+            _uiState.update { it.copy(isDownloading = false) }
         }
     }
 }
