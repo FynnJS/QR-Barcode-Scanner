@@ -64,6 +64,7 @@ fun ScannerScreen(
             CameraPreview(
                 modifier = Modifier.fillMaxSize(),
                 isTorchEnabled = uiState.isTorchEnabled,
+                isFrontCamera = uiState.isFrontCamera,
                 zoomRatio = uiState.zoomRatio,
                 onBarcodeScanned = viewModel::onBarcodeScanned,
                 onZoomChanged = viewModel::onZoomChanged
@@ -112,6 +113,18 @@ fun ScannerScreen(
                         Icon(Icons.Default.PhotoLibrary, contentDescription = "Gallery", tint = Color.White)
                     }
                     
+                    Spacer(Modifier.width(8.dp))
+
+                    // Camera Switch Button
+                    IconButton(
+                        onClick = viewModel::toggleCamera,
+                        colors = IconButtonDefaults.iconButtonColors(
+                            containerColor = Color.Black.copy(alpha = 0.5f)
+                        )
+                    ) {
+                        Icon(Icons.Default.FlipCameraAndroid, contentDescription = "Switch Camera", tint = Color.White)
+                    }
+
                     Spacer(Modifier.width(8.dp))
 
                     // Torch Toggle

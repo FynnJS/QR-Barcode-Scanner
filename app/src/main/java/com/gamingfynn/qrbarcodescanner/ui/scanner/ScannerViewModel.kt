@@ -21,6 +21,7 @@ import javax.inject.Inject
 data class ScannerUiState(
     val lastScanResult: ScanResult? = null,
     val isTorchEnabled: Boolean = false,
+    val isFrontCamera: Boolean = false,
     val zoomRatio: Float = 1f,
     val isBatchMode: Boolean = false,
     val batchScanCount: Int = 0,
@@ -126,6 +127,10 @@ class ScannerViewModel @Inject constructor(
 
     fun toggleTorch() {
         _uiState.update { it.copy(isTorchEnabled = !it.isTorchEnabled) }
+    }
+
+    fun toggleCamera() {
+        _uiState.update { it.copy(isFrontCamera = !it.isFrontCamera, isTorchEnabled = false) }
     }
 
     fun toggleBatchMode() {

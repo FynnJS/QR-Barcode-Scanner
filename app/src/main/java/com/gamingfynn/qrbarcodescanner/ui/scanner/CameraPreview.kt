@@ -19,10 +19,12 @@ import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.common.InputImage
 import java.util.concurrent.Executors
 
+@OptIn(androidx.camera.core.ExperimentalGetImage::class)
 @Composable
 fun CameraPreview(
     modifier: Modifier = Modifier,
     isTorchEnabled: Boolean = false,
+    isFrontCamera: Boolean = false,
     zoomRatio: Float = 1f,
     onBarcodeScanned: (String, String) -> Unit,
     onZoomChanged: (Float) -> Unit
@@ -81,7 +83,11 @@ fun CameraPreview(
                         }
                     }
 
-                val cameraSelector = CameraSelector.DEFAULT_BACK_CAMERA
+                val cameraSelector = if (isFrontCamera) {
+                    CameraSelector.DEFAULT_FRONT_CAMERA
+                } else {
+                    CameraSelector.DEFAULT_BACK_CAMERA
+                }
 
                 try {
                     cameraProvider.unbindAll()
@@ -98,12 +104,18 @@ fun CameraPreview(
         }
     )
 
-    LaunchedEffect(isTorchEnabled) {
-        camera?.cameraControl?.enableTorch(isTorchEnabled)
+    LaunchedEffect(isTorchEnabled, camera) {
+        if (camera?.cameraInfo?.hasFlashUnit() == true) {
+            camera?.cameraControl?.enableTorch(isTorchEnabled)
+        }
     }
 
-    LaunchedEffect(zoomRatio) {
+    LaunchedEffect(zoomRatio, camera) {
         camera?.cameraControl?.setZoomRatio(zoomRatio)
+    }
+
+    LaunchedEffect(isFrontCamera) {
+        // Trigger re-bind via update block
     }
 
     DisposableEffect(Unit) {
