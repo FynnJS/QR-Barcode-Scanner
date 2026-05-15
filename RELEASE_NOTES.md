@@ -1,5 +1,10 @@
 # QR & Barcode Scanner - Release Notes
 
+## [1.1.5] - 2026-05-15
+### Fixed
+- **Navigation Stability:** Resolved a frequent crash when switching between screens via the bottom navigation bar.
+- **Update Installation:** Fixed an issue where the app would fail to install downloaded updates on certain devices.
+
 ## [1.1.4] - 2026-05-15
 ### Added
 - **Front Camera Support:** You can now switch between front and back cameras for scanning.
