@@ -71,17 +71,18 @@ class UpdateManager @Inject constructor(
         withContext(Dispatchers.IO) {
             try {
                 val request = Request.Builder().url(url).build()
-                val response = client.newCall(request).execute()
-                val body = response.body ?: return@withContext
-                
-                val file = File(context.cacheDir, "update.apk")
-                file.outputStream().use { output ->
-                    body.byteStream().use { input ->
-                        input.copyTo(output)
+                client.newCall(request).execute().use { response ->
+                    val body = response.body ?: return@use
+                    
+                    val file = File(context.cacheDir, "update.apk")
+                    file.outputStream().use { output ->
+                        body.byteStream().use { input ->
+                            input.copyTo(output)
+                        }
                     }
+                    
+                    installApk(file)
                 }
-                
-                installApk(file)
             } catch (e: Exception) {
                 e.printStackTrace()
             }
@@ -89,15 +90,20 @@ class UpdateManager @Inject constructor(
     }
 
     private fun installApk(file: File) {
-        // Use the correct authority as defined in AndroidManifest.xml
-        val uri: Uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+        try {
+            // Use the correct authority as defined in AndroidManifest.xml
+            val uri: Uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
 
-        val intent = Intent(Intent.ACTION_VIEW).apply {
-            setDataAndType(uri, "application/vnd.android.package-archive")
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            val intent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "application/vnd.android.package-archive")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            }
+            context.startActivity(intent)
+        } catch (e: Exception) {
+            e.printStackTrace()
         }
-        context.startActivity(intent)
     }
 
     private fun isNewerVersion(current: String, latest: String): Boolean {
