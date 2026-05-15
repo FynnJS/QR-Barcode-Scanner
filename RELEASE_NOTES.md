@@ -1,5 +1,13 @@
 # QR & Barcode Scanner - Release Notes
 
+## [1.1.4] - 2026-05-15
+### Added
+- **Front Camera Support:** You can now switch between front and back cameras for scanning.
+
+### Fixed
+- **Update Visibility:** Moved the "Update available" banner to a global position at the top of the app, ensuring it doesn't overlap with scanner controls.
+- **Update Conflict:** Implemented semantic versioning for update checks to prevent "Package Conflict" errors when trying to install the same or older versions.
+
 ## [1.1.3] - 2026-05-15
 ### Added
 - **Generator expansion:** Added vCard (Contacts) and E-Mail as new generation types.
