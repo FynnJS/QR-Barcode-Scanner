@@ -53,6 +53,10 @@
     <string name="gallery">Galerie</string>
     <string name="qr_color">QR-Code Farbe</string>
     <string name="bg_color">Hintergrundfarbe</string>
+    <string name="backup_export">Backup exportieren</string>
+    <string name="backup_import">Backup importieren</string>
+    <string name="backup_success">Backup erfolgreich verarbeitet</string>
+    <string name="backup_error">Fehler bei Backup-Verarbeitung</string>
     <string name="qr_size">Größe</string>
     <string name="small">Klein</string>
     <string name="medium">Mittel</string>

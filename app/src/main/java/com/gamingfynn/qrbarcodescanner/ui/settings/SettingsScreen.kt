@@ -20,6 +20,9 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.gamingfynn.qrbarcodescanner.MainViewModel
 import com.gamingfynn.qrbarcodescanner.R
 
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.launch
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
@@ -111,6 +114,50 @@ fun SettingsScreen(
                 )
             }
 
+            SettingsSection(title = "Daten & Backup", icon = Icons.Default.Storage) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    val context = androidx.compose.ui.platform.LocalContext.current
+                    val historyViewModel: com.gamingfynn.qrbarcodescanner.ui.history.HistoryViewModel = hiltViewModel()
+                    val historyState by historyViewModel.uiState.collectAsState()
+                    val importLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+                        contract = androidx.activity.result.contract.ActivityResultContracts.GetContent(),
+                        onResult = { uri ->
+                            uri?.let {
+                                val list = com.gamingfynn.qrbarcodescanner.util.BackupManager.importBackup(context, it)
+                                if (list != null) {
+                                    viewModel.viewModelScope.launch {
+                                        historyViewModel.importScans(list)
+                                    }
+                                }
+                            }
+                        }
+                    )
+                    
+                    Button(
+                        onClick = { com.gamingfynn.qrbarcodescanner.util.BackupManager.exportBackup(context, historyState.scans) },
+                        modifier = Modifier.weight(1f),
+                        shape = MaterialTheme.shapes.medium
+                    ) {
+                        Icon(Icons.Default.Upload, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.backup_export))
+                    }
+                    
+                    OutlinedButton(
+                        onClick = { importLauncher.launch("application/json") },
+                        modifier = Modifier.weight(1f),
+                        shape = MaterialTheme.shapes.medium
+                    ) {
+                        Icon(Icons.Default.Download, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.backup_import))
+                    }
+                }
+            }
+
             SettingsSection(title = "Feedback & Scanner", icon = Icons.Default.Tune) {
                 SettingsSwitchItem(
                     label = stringResource(R.string.haptic_feedback),
@@ -178,7 +225,7 @@ fun SettingsScreen(
                     Icon(Icons.Default.Info, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     Spacer(Modifier.width(12.dp))
                     Text(
-                        text = "${stringResource(R.string.version)}: 1.1.2",
+                        text = "${stringResource(R.string.version)}: 1.1.3",
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Medium
                     )

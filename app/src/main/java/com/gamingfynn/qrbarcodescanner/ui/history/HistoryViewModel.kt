@@ -118,6 +118,12 @@ class HistoryViewModel @Inject constructor(
         }
     }
 
+    fun importScans(scans: List<com.gamingfynn.qrbarcodescanner.data.db.ScanEntity>) {
+        viewModelScope.launch {
+            repository.insertScans(scans)
+        }
+    }
+
     fun clearHistory() {
         viewModelScope.launch {
             repository.deleteAllScans()

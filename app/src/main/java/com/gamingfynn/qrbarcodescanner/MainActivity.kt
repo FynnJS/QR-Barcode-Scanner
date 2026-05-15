@@ -94,6 +94,18 @@ sealed class Screen(val route: String, val resourceId: Int, val icon: ImageVecto
 fun MainScreen(viewModel: MainViewModel) {
     val navController = rememberNavController()
     val uiState by viewModel.uiState.collectAsState()
+    val context = androidx.compose.ui.platform.LocalContext.current
+
+    LaunchedEffect(Unit) {
+        val intent = (context as? android.app.Activity)?.intent
+        val data = intent?.data?.toString()
+        if (data != null) {
+            when {
+                data.contains("scan") -> navController.navigate(Screen.Scanner.route)
+                data.contains("generate") -> navController.navigate(Screen.Generator.route)
+            }
+        }
+    }
     
     val items = listOf(
         Screen.Scanner,
