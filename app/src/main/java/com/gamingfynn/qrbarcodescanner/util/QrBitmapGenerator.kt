@@ -14,7 +14,8 @@ object QrBitmapGenerator {
         qrType: QrType,
         size: Int,
         foregroundColor: Int = Color.BLACK,
-        backgroundColor: Int = Color.WHITE
+        backgroundColor: Int = Color.WHITE,
+        isDots: Boolean = false
     ): Bitmap? {
         val content = when (qrType) {
             is QrType.Text -> qrType.content
@@ -28,6 +29,12 @@ object QrBitmapGenerator {
             is QrType.Wifi -> {
                 "WIFI:S:${qrType.ssid};T:${qrType.encryption};P:${qrType.password};;"
             }
+            is QrType.Contact -> {
+                "BEGIN:VCARD\nVERSION:3.0\nN:${qrType.lastName};${qrType.firstName}\nFN:${qrType.firstName} ${qrType.lastName}\nORG:${qrType.organization}\nTEL:${qrType.phone}\nEMAIL:${qrType.email}\nEND:VCARD"
+            }
+            is QrType.Email -> {
+                "MATMSG:TO:${qrType.recipient};SUB:${qrType.subject};BODY:${qrType.body};;"
+            }
         }
 
         return try {
@@ -39,11 +46,39 @@ object QrBitmapGenerator {
             val bitMatrix = writer.encode(content, BarcodeFormat.QR_CODE, size, size, hints)
             val width = bitMatrix.width
             val height = bitMatrix.height
-            val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.RGB_565)
+            val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
 
-            for (x in 0 until width) {
-                for (y in 0 until height) {
-                    bitmap.setPixel(x, y, if (bitMatrix.get(x, y)) foregroundColor else backgroundColor)
+            val canvas = android.graphics.Canvas(bitmap)
+            val paint = android.graphics.Paint().apply {
+                isAntiAlias = true
+                color = foregroundColor
+            }
+            
+            canvas.drawColor(backgroundColor)
+
+            val dotSize = width.toFloat() / bitMatrix.width
+            val radius = dotSize / 2f
+
+            for (x in 0 until bitMatrix.width) {
+                for (y in 0 until bitMatrix.height) {
+                    if (bitMatrix.get(x, y)) {
+                        if (isDots) {
+                            canvas.drawCircle(
+                                x * dotSize + radius,
+                                y * dotSize + radius,
+                                radius * 0.85f,
+                                paint
+                            )
+                        } else {
+                            canvas.drawRect(
+                                x * dotSize,
+                                y * dotSize,
+                                (x + 1) * dotSize,
+                                (y + 1) * dotSize,
+                                paint
+                            )
+                        }
+                    }
                 }
             }
             bitmap

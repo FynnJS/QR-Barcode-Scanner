@@ -8,4 +8,18 @@ sealed class QrType {
         val password: String,
         val encryption: String = "WPA"
     ) : QrType()
+
+    data class Contact(
+        val firstName: String,
+        val lastName: String = "",
+        val phone: String = "",
+        val email: String = "",
+        val organization: String = ""
+    ) : QrType()
+
+    data class Email(
+        val recipient: String,
+        val subject: String = "",
+        val body: String = ""
+    ) : QrType()
 }

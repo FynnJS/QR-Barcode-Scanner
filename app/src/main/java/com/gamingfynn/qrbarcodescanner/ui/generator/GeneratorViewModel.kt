@@ -18,16 +18,25 @@ data class GeneratorUiState(
     val wifiSsid: String = "",
     val wifiPassword: String = "",
     val wifiEncryption: String = "WPA",
+    val contactFirstName: String = "",
+    val contactLastName: String = "",
+    val contactPhone: String = "",
+    val contactEmail: String = "",
+    val contactOrg: String = "",
+    val emailRecipient: String = "",
+    val emailSubject: String = "",
+    val emailBody: String = "",
     val selectedType: QrTypeEnum = QrTypeEnum.TEXT,
     val qrBitmap: Bitmap? = null,
     val foregroundColor: Int = Color.BLACK,
     val backgroundColor: Int = Color.WHITE,
+    val isDots: Boolean = false,
     val size: Int = 512,
     val isGenerating: Boolean = false
 )
 
 enum class QrTypeEnum {
-    TEXT, WIFI, URL
+    TEXT, WIFI, URL, CONTACT, EMAIL
 }
 
 @HiltViewModel
@@ -44,6 +53,8 @@ class GeneratorViewModel @Inject constructor() : ViewModel() {
                 val hasContent = when (state.selectedType) {
                     QrTypeEnum.TEXT, QrTypeEnum.URL -> state.inputText.isNotBlank()
                     QrTypeEnum.WIFI -> state.wifiSsid.isNotBlank()
+                    QrTypeEnum.CONTACT -> state.contactFirstName.isNotBlank()
+                    QrTypeEnum.EMAIL -> state.emailRecipient.isNotBlank()
                 }
                 if (hasContent) {
                     generateQr(state)
@@ -66,8 +77,36 @@ class GeneratorViewModel @Inject constructor() : ViewModel() {
         _uiState.update { it.copy(wifiPassword = password) }
     }
 
-    fun onWifiEncryptionChanged(encryption: String) {
-        _uiState.update { it.copy(wifiEncryption = encryption) }
+    fun onContactFirstNameChanged(name: String) {
+        _uiState.update { it.copy(contactFirstName = name) }
+    }
+
+    fun onContactLastNameChanged(name: String) {
+        _uiState.update { it.copy(contactLastName = name) }
+    }
+
+    fun onContactPhoneChanged(phone: String) {
+        _uiState.update { it.copy(contactPhone = phone) }
+    }
+
+    fun onContactEmailChanged(email: String) {
+        _uiState.update { it.copy(contactEmail = email) }
+    }
+
+    fun onContactOrgChanged(org: String) {
+        _uiState.update { it.copy(contactOrg = org) }
+    }
+
+    fun onEmailRecipientChanged(recipient: String) {
+        _uiState.update { it.copy(emailRecipient = recipient) }
+    }
+
+    fun onEmailSubjectChanged(subject: String) {
+        _uiState.update { it.copy(emailSubject = subject) }
+    }
+
+    fun onEmailBodyChanged(body: String) {
+        _uiState.update { it.copy(emailBody = body) }
     }
 
     fun onTypeChanged(type: QrTypeEnum) {
@@ -78,8 +117,8 @@ class GeneratorViewModel @Inject constructor() : ViewModel() {
         _uiState.update { it.copy(foregroundColor = foreground, backgroundColor = background) }
     }
 
-    fun onSizeChanged(size: Int) {
-        _uiState.update { it.copy(size = size) }
+    fun toggleDots() {
+        _uiState.update { it.copy(isDots = !it.isDots) }
     }
 
     private fun generateQr(state: GeneratorUiState) {
@@ -88,12 +127,18 @@ class GeneratorViewModel @Inject constructor() : ViewModel() {
                 QrTypeEnum.TEXT -> QrType.Text(state.inputText)
                 QrTypeEnum.URL -> QrType.Url(state.inputText)
                 QrTypeEnum.WIFI -> QrType.Wifi(state.wifiSsid, state.wifiPassword, state.wifiEncryption)
+                QrTypeEnum.CONTACT -> QrType.Contact(
+                    state.contactFirstName, state.contactLastName,
+                    state.contactPhone, state.contactEmail, state.contactOrg
+                )
+                QrTypeEnum.EMAIL -> QrType.Email(state.emailRecipient, state.emailSubject, state.emailBody)
             }
             val bitmap = QrBitmapGenerator.generate(
                 qrType = qrType,
                 size = state.size,
                 foregroundColor = state.foregroundColor,
-                backgroundColor = state.backgroundColor
+                backgroundColor = state.backgroundColor,
+                isDots = state.isDots
             )
             _uiState.update { it.copy(qrBitmap = bitmap) }
         }

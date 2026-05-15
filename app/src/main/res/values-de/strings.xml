@@ -31,6 +31,17 @@
     <string name="text">Text</string>
     <string name="url">URL</string>
     <string name="wifi">WLAN</string>
+    <string name="contact">Kontakt</string>
+    <string name="email">E-Mail</string>
+    <string name="first_name">Vorname</string>
+    <string name="last_name">Nachname</string>
+    <string name="phone">Telefon</string>
+    <string name="organization">Organisation</string>
+    <string name="recipient">Empfänger</string>
+    <string name="subject">Betreff</string>
+    <string name="body">Inhalt</string>
+    <string name="qr_styling">QR Styling</string>
+    <string name="dot_style">Punkt-Stil</string>
     <string name="qr_color">QR-Code Farbe</string>
     <string name="bg_color">Hintergrundfarbe</string>
     <string name="qr_size">Größe</string>

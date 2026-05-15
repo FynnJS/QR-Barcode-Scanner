@@ -64,8 +64,20 @@ fun GeneratorScreen(
                     
                     SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                         val types = QrTypeEnum.entries
-                        val icons = listOf(Icons.Default.TextFields, Icons.Default.Language, Icons.Default.Wifi)
-                        val labels = listOf(R.string.text, R.string.url, R.string.wifi)
+                        val icons = listOf(
+                            Icons.Default.TextFields, 
+                            Icons.Default.Language, 
+                            Icons.Default.Wifi,
+                            Icons.Default.ContactPage,
+                            Icons.Default.Email
+                        )
+                        val labels = listOf(
+                            R.string.text, 
+                            R.string.url, 
+                            R.string.wifi,
+                            R.string.contact,
+                            R.string.email
+                        )
                         
                         types.forEachIndexed { index, type ->
                             SegmentedButton(
@@ -74,7 +86,9 @@ fun GeneratorScreen(
                                 shape = SegmentedButtonDefaults.itemShape(index = index, count = types.size),
                                 icon = { Icon(icons[index], contentDescription = null, modifier = Modifier.size(18.dp)) }
                             ) {
-                                Text(stringResource(labels[index]))
+                                // For many items, maybe just icons if screen is small, 
+                                // but for now let's try to keep labels
+                                Text(stringResource(labels[index]), maxLines = 1)
                             }
                         }
                     }
@@ -119,6 +133,57 @@ fun GeneratorScreen(
                                 shape = MaterialTheme.shapes.medium
                             )
                         }
+                        QrTypeEnum.CONTACT -> {
+                            OutlinedTextField(
+                                value = uiState.contactFirstName,
+                                onValueChange = viewModel::onContactFirstNameChanged,
+                                modifier = Modifier.fillMaxWidth(),
+                                label = { Text(stringResource(R.string.first_name)) },
+                                shape = MaterialTheme.shapes.medium
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            OutlinedTextField(
+                                value = uiState.contactLastName,
+                                onValueChange = viewModel::onContactLastNameChanged,
+                                modifier = Modifier.fillMaxWidth(),
+                                label = { Text(stringResource(R.string.last_name)) },
+                                shape = MaterialTheme.shapes.medium
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            OutlinedTextField(
+                                value = uiState.contactPhone,
+                                onValueChange = viewModel::onContactPhoneChanged,
+                                modifier = Modifier.fillMaxWidth(),
+                                label = { Text(stringResource(R.string.phone)) },
+                                shape = MaterialTheme.shapes.medium
+                            )
+                        }
+                        QrTypeEnum.EMAIL -> {
+                            OutlinedTextField(
+                                value = uiState.emailRecipient,
+                                onValueChange = viewModel::onEmailRecipientChanged,
+                                modifier = Modifier.fillMaxWidth(),
+                                label = { Text(stringResource(R.string.recipient)) },
+                                shape = MaterialTheme.shapes.medium
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            OutlinedTextField(
+                                value = uiState.emailSubject,
+                                onValueChange = viewModel::onEmailSubjectChanged,
+                                modifier = Modifier.fillMaxWidth(),
+                                label = { Text(stringResource(R.string.subject)) },
+                                shape = MaterialTheme.shapes.medium
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            OutlinedTextField(
+                                value = uiState.emailBody,
+                                onValueChange = viewModel::onEmailBodyChanged,
+                                modifier = Modifier.fillMaxWidth(),
+                                label = { Text(stringResource(R.string.body)) },
+                                shape = MaterialTheme.shapes.medium,
+                                minLines = 3
+                            )
+                        }
                     }
                 }
             }
@@ -132,7 +197,7 @@ fun GeneratorScreen(
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "Design & Farbe",
+                        text = stringResource(R.string.qr_styling),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -141,9 +206,27 @@ fun GeneratorScreen(
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.BlurOn, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                            Spacer(Modifier.width(12.dp))
+                            Text(stringResource(R.string.dot_style))
+                        }
+                        Switch(
+                            checked = uiState.isDots,
+                            onCheckedChange = { viewModel.toggleDots() }
+                        )
+                    }
+
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Text("Vordergrund:", style = MaterialTheme.typography.bodyMedium)
+                        Text(stringResource(R.string.qr_color) + ":", style = MaterialTheme.typography.bodyMedium)
                         ColorRow(
                             selectedColor = Color(uiState.foregroundColor),
                             onColorSelected = { viewModel.onColorChanged(it.toArgb(), uiState.backgroundColor) }
@@ -157,7 +240,7 @@ fun GeneratorScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Text("Hintergrund:", style = MaterialTheme.typography.bodyMedium)
+                        Text(stringResource(R.string.bg_color) + ":", style = MaterialTheme.typography.bodyMedium)
                         ColorRow(
                             selectedColor = Color(uiState.backgroundColor),
                             onColorSelected = { viewModel.onColorChanged(uiState.foregroundColor, it.toArgb()) }
