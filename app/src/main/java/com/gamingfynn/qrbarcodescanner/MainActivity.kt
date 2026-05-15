@@ -5,14 +5,13 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.animation.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.QrCode
-import androidx.compose.material.icons.filled.QrCodeScanner
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -20,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -155,18 +155,59 @@ fun MainScreen(viewModel: MainViewModel) {
         },
         contentWindowInsets = WindowInsets(0, 0, 0, 0)
     ) { innerPadding ->
-        NavHost(
-            navController,
-            startDestination = Screen.Scanner.route,
-            modifier = Modifier.padding(innerPadding)
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
         ) {
-            composable(Screen.Scanner.route) { 
-                ScannerScreen(mainViewModel = viewModel) 
+            // Global Update Banner
+            AnimatedVisibility(
+                visible = uiState.showBanner && uiState.updateInfo != null,
+                enter = slideInVertically { -it } + fadeIn(),
+                exit = slideOutVertically { -it } + fadeOut()
+            ) {
+                Card(
+                    modifier = Modifier.padding(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+                    shape = RoundedCornerShape(16.dp),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Default.SystemUpdate, contentDescription = null)
+                        Spacer(Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                "Neue Version verfügbar: v${uiState.updateInfo?.versionName}",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                        TextButton(onClick = viewModel::startUpdate) {
+                            Text("Update")
+                        }
+                        IconButton(onClick = viewModel::dismissBanner) {
+                            Icon(Icons.Default.Close, contentDescription = "Dismiss", modifier = Modifier.size(18.dp))
+                        }
+                    }
+                }
             }
-            composable(Screen.History.route) { HistoryScreen() }
-            composable(Screen.Generator.route) { GeneratorScreen() }
-            composable(Screen.Settings.route) { 
-                SettingsScreen(mainViewModel = viewModel) 
+
+            NavHost(
+                navController,
+                startDestination = Screen.Scanner.route,
+                modifier = Modifier.weight(1f)
+            ) {
+                composable(Screen.Scanner.route) { 
+                    ScannerScreen(mainViewModel = viewModel) 
+                }
+                composable(Screen.History.route) { HistoryScreen() }
+                composable(Screen.Generator.route) { GeneratorScreen() }
+                composable(Screen.Settings.route) { 
+                    SettingsScreen(mainViewModel = viewModel) 
+                }
             }
         }
     }

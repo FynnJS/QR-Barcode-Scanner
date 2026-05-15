@@ -71,44 +71,6 @@ fun ScannerScreen(
             
             ScanFrame()
 
-            // Update Banner
-            AnimatedVisibility(
-                visible = mainUiState.showBanner && mainUiState.updateInfo != null,
-                enter = slideInVertically { -it } + fadeIn(),
-                exit = slideOutVertically { -it } + fadeOut(),
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .windowInsetsPadding(WindowInsets.statusBars)
-                    .padding(16.dp)
-            ) {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-                    shape = RoundedCornerShape(16.dp),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(Icons.Default.Update, contentDescription = null)
-                        Spacer(Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                "Neue Version verfügbar: v${mainUiState.updateInfo?.versionName}",
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                        TextButton(onClick = mainViewModel::startUpdate) {
-                            Text("Update")
-                        }
-                        IconButton(onClick = mainViewModel::dismissBanner) {
-                            Icon(Icons.Default.Close, contentDescription = "Dismiss", modifier = Modifier.size(18.dp))
-                        }
-                    }
-                }
-            }
-
             // Top Controls
             Row(
                 modifier = Modifier
