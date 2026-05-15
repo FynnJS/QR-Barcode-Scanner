@@ -1,5 +1,20 @@
 # QR & Barcode Scanner - Release Notes
 
+## [1.1.3] - 2026-05-15
+### Added
+- **Generator expansion:** Added vCard (Contacts) and E-Mail as new generation types.
+- **QR Styling:** Support for Dot-Style QR codes and custom colors.
+- **Intelligent History:** 
+    - **Notes:** Add and edit notes for each scan.
+    - **Statistics:** View scan counts categorized by type.
+    - **Batch Actions:** Multi-select scans to delete them in bulk.
+- **Scanner Improvements:**
+    - **Gallery Scan:** Scan QR codes directly from images in your gallery with error detection.
+    - **Pinch-to-Zoom:** Zoom in and out using gestures while scanning.
+- **System & Data:**
+    - **Backup/Restore:** Export and import your scan history as a JSON file.
+    - **App Shortcuts:** Quick access to Scanner and Generator via app icon long-press.
+
 ## [1.1.2] - 2026-05-14
 ### Fixed
 - **Layout Reset:** Removed redundant legacy Action Bar and fixed nested Scaffolds, resolving the issue where UI content was displayed too low.
