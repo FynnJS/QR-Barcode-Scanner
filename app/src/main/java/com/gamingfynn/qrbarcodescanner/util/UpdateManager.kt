@@ -41,9 +41,7 @@ class UpdateManager @Inject constructor(
                 val latestVersion = latestTag.removePrefix("v").trim()
                 val currentVersion = currentVersionName.trim()
                 
-                // Simple version comparison: only update if names are different
-                // For a real app, one would compare semver (1.2.0 > 1.1.9)
-                if (latestVersion == currentVersion) return@withContext null
+                if (!isNewerVersion(currentVersion, latestVersion)) return@withContext null
 
                 val assets = json.getJSONArray("assets")
                 var downloadUrl: String? = null
@@ -100,5 +98,19 @@ class UpdateManager @Inject constructor(
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         context.startActivity(intent)
+    }
+
+    private fun isNewerVersion(current: String, latest: String): Boolean {
+        val currentParts = current.split(".").mapNotNull { it.toIntOrNull() }
+        val latestParts = latest.split(".").mapNotNull { it.toIntOrNull() }
+        
+        val maxLength = maxOf(currentParts.size, latestParts.size)
+        for (i in 0 until maxLength) {
+            val curr = currentParts.getOrNull(i) ?: 0
+            val late = latestParts.getOrNull(i) ?: 0
+            if (late > curr) return true
+            if (late < curr) return false
+        }
+        return false
     }
 }
