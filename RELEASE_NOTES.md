@@ -1,5 +1,10 @@
 # QR & Barcode Scanner - Release Notes
 
+## [1.1.6] - 2026-05-15
+### Fixed
+- **Stability:** Resolved crashes when opening History and Settings screens.
+- **UX:** Implemented smooth fade transitions between all screens and fixed background flickering.
+
 ## [1.1.5] - 2026-05-15
 ### Fixed
 - **Navigation Stability:** Resolved a frequent crash when switching between screens via the bottom navigation bar.

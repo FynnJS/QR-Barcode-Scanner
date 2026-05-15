@@ -229,7 +229,7 @@ fun SettingsScreen(
                     Icon(Icons.Default.Info, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     Spacer(Modifier.width(12.dp))
                     Text(
-                        text = "${stringResource(R.string.version)}: 1.1.5",
+                        text = "${stringResource(R.string.version)}: 1.1.6",
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Medium
                     )
