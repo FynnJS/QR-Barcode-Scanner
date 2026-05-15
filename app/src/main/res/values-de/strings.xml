@@ -42,6 +42,13 @@
     <string name="body">Inhalt</string>
     <string name="qr_styling">QR Styling</string>
     <string name="dot_style">Punkt-Stil</string>
+    <string name="statistics">Statistik</string>
+    <string name="add_note">Notiz hinzufügen</string>
+    <string name="edit_note">Notiz bearbeiten</string>
+    <string name="no_scans">Noch keine Scans vorhanden</string>
+    <string name="total_scans">Gesamtanzahl Scans</string>
+    <string name="scans_by_category">Scans nach Kategorie</string>
+    <string name="items_selected">ausgewählt</string>
     <string name="qr_color">QR-Code Farbe</string>
     <string name="bg_color">Hintergrundfarbe</string>
     <string name="qr_size">Größe</string>

@@ -16,7 +16,9 @@ data class HistoryUiState(
     val scans: List<ScanResult> = emptyList(),
     val searchQuery: String = "",
     val selectedCategory: ScanCategory? = null,
-    val showOnlyFavorites: Boolean = false
+    val showOnlyFavorites: Boolean = false,
+    val selectedIds: Set<Long> = emptySet(),
+    val isSelectionMode: Boolean = false
 )
 
 @HiltViewModel
@@ -27,15 +29,17 @@ class HistoryViewModel @Inject constructor(
     private val _searchQuery = MutableStateFlow("")
     private val _selectedCategory = MutableStateFlow<ScanCategory?>(null)
     private val _showOnlyFavorites = MutableStateFlow(false)
+    private val _selectedIds = MutableStateFlow<Set<Long>>(emptySet())
+    private val _isSelectionMode = MutableStateFlow(false)
 
     @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
     val uiState: StateFlow<HistoryUiState> = combine(
         _searchQuery.debounce(300L),
         _selectedCategory,
-        _showOnlyFavorites
-    ) { query, category, onlyFavorites ->
-        Triple(query, category, onlyFavorites)
-    }.flatMapLatest { (query, category, onlyFavorites) ->
+        _showOnlyFavorites,
+        _selectedIds,
+        _isSelectionMode
+    ) { query, category, onlyFavorites, selectedIds, isSelectionMode ->
         val baseFlow = if (query.isBlank()) {
             repository.getAllScans()
         } else {
@@ -47,15 +51,18 @@ class HistoryViewModel @Inject constructor(
                 (category == null || scan.category == category) &&
                 (!onlyFavorites || scan.isFavorite)
             }
-        }.map { 
+        }.map { filteredList ->
             HistoryUiState(
-                scans = it,
+                scans = filteredList,
                 searchQuery = query,
                 selectedCategory = category,
-                showOnlyFavorites = onlyFavorites
+                showOnlyFavorites = onlyFavorites,
+                selectedIds = selectedIds,
+                isSelectionMode = isSelectionMode
             )
         }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), HistoryUiState())
+    }.flatMapLatest { it }
+    .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), HistoryUiState())
 
     fun onSearchQueryChanged(query: String) {
         _searchQuery.value = query
@@ -71,13 +78,43 @@ class HistoryViewModel @Inject constructor(
 
     fun toggleFavorite(scan: ScanResult) {
         viewModelScope.launch {
-            repository.updateScan(scan.copy(isFavorite = !scan.isFavorite))
+            repository.updateFavorite(scan.id, !scan.isFavorite)
+        }
+    }
+
+    fun updateNote(id: Long, note: String?) {
+        viewModelScope.launch {
+            repository.updateNote(id, note)
         }
     }
 
     fun deleteScan(scan: ScanResult) {
         viewModelScope.launch {
             repository.deleteScan(scan)
+        }
+    }
+
+    fun toggleSelection(id: Long) {
+        val current = _selectedIds.value
+        if (current.contains(id)) {
+            val next = current - id
+            _selectedIds.value = next
+            if (next.isEmpty()) _isSelectionMode.value = false
+        } else {
+            _selectedIds.value = current + id
+            _isSelectionMode.value = true
+        }
+    }
+
+    fun clearSelection() {
+        _selectedIds.value = emptySet()
+        _isSelectionMode.value = false
+    }
+
+    fun deleteSelected() {
+        viewModelScope.launch {
+            repository.deleteScans(_selectedIds.value.toList())
+            clearSelection()
         }
     }
 

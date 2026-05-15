@@ -21,6 +21,15 @@ interface ScanDao {
     @Delete
     suspend fun deleteScan(scan: ScanEntity)
 
+    @Query("DELETE FROM scan_history WHERE id IN (:ids)")
+    suspend fun deleteScans(ids: List<Long>)
+
+    @Query("UPDATE scan_history SET note = :note WHERE id = :id")
+    suspend fun updateNote(id: Long, note: String?)
+
+    @Query("UPDATE scan_history SET isFavorite = :isFavorite WHERE id = :id")
+    suspend fun updateFavorite(id: Long, isFavorite: Boolean)
+
     @Query("DELETE FROM scan_history")
     suspend fun deleteAllScans()
 }

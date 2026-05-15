@@ -1,7 +1,7 @@
 package com.gamingfynn.qrbarcodescanner.ui.history
 
-import androidx.compose.animation.*
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -29,6 +30,7 @@ import com.gamingfynn.qrbarcodescanner.util.ExportManager
 import java.text.SimpleDateFormat
 import java.util.*
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun HistoryScreen(
     viewModel: HistoryViewModel = hiltViewModel()
@@ -36,30 +38,59 @@ fun HistoryScreen(
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
     val scrollState = rememberScrollState()
+    var showStats by remember { mutableStateOf(false) }
+    var editingScan by remember { mutableStateOf<ScanResult?>(null) }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.safeDrawing)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text(
-                text = stringResource(R.string.history),
-                style = MaterialTheme.typography.headlineLarge,
-                fontWeight = FontWeight.ExtraBold
-            )
-            Row {
-                IconButton(onClick = { ExportManager.exportToCsv(context, uiState.scans) }) {
-                    Icon(Icons.Default.Share, contentDescription = "Export")
+        if (uiState.isSelectionMode) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = viewModel::clearSelection) {
+                        Icon(Icons.Default.Close, contentDescription = "Cancel")
+                    }
+                    Text(
+                        text = "${uiState.selectedIds.size} ${stringResource(R.string.items_selected)}",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
-                IconButton(onClick = viewModel::clearHistory) {
-                    Icon(Icons.Default.DeleteSweep, contentDescription = "Clear History")
+                IconButton(onClick = viewModel::deleteSelected) {
+                    Icon(Icons.Default.Delete, contentDescription = "Delete Selected", tint = MaterialTheme.colorScheme.error)
+                }
+            }
+        } else {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = stringResource(R.string.history),
+                    style = MaterialTheme.typography.headlineLarge,
+                    fontWeight = FontWeight.ExtraBold
+                )
+                Row {
+                    IconButton(onClick = { showStats = true }) {
+                        Icon(Icons.Default.BarChart, contentDescription = "Statistics")
+                    }
+                    IconButton(onClick = { ExportManager.exportToCsv(context, uiState.scans) }) {
+                        Icon(Icons.Default.Share, contentDescription = "Export")
+                    }
+                    IconButton(onClick = viewModel::clearHistory) {
+                        Icon(Icons.Default.DeleteSweep, contentDescription = "Clear History")
+                    }
                 }
             }
         }
@@ -117,21 +148,43 @@ fun HistoryScreen(
                     items(uiState.scans, key = { it.id }) { scan ->
                         HistoryItem(
                             scan = scan,
+                            isSelected = uiState.selectedIds.contains(scan.id),
                             onDelete = { viewModel.deleteScan(scan) },
-                            onToggleFavorite = { viewModel.toggleFavorite(scan) }
+                            onToggleFavorite = { viewModel.toggleFavorite(scan) },
+                            onToggleSelection = { viewModel.toggleSelection(scan.id) },
+                            onEditNote = { editingScan = scan }
                         )
                     }
                 }
             }
         }
     }
+
+    if (showStats) {
+        StatisticsDialog(scans = uiState.scans, onDismiss = { showStats = false })
+    }
+
+    editingScan?.let { scan ->
+        NoteDialog(
+            initialNote = scan.note ?: "",
+            onDismiss = { editingScan = null },
+            onSave = { note ->
+                viewModel.updateNote(scan.id, note.ifBlank { null })
+                editingScan = null
+            }
+        )
+    }
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun HistoryItem(
     scan: ScanResult,
+    isSelected: Boolean,
     onDelete: () -> Unit,
-    onToggleFavorite: () -> Unit
+    onToggleFavorite: () -> Unit,
+    onToggleSelection: () -> Unit,
+    onEditNote: () -> Unit
 ) {
     val dateFormat = remember { SimpleDateFormat("dd. MMM, HH:mm", Locale.getDefault()) }
     
@@ -145,29 +198,51 @@ fun HistoryItem(
             )
         },
         supportingContent = {
-            Text(
-                text = "${scan.type} • ${dateFormat.format(Date(scan.timestamp))}",
-                style = MaterialTheme.typography.bodySmall
-            )
+            Column {
+                Text(
+                    text = "${scan.type} • ${dateFormat.format(Date(scan.timestamp))}",
+                    style = MaterialTheme.typography.bodySmall
+                )
+                if (!scan.note.isNullOrBlank()) {
+                    Text(
+                        text = scan.note,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        fontStyle = FontStyle.Italic
+                    )
+                }
+            }
         },
         leadingContent = {
             Box(
                 modifier = Modifier
                     .size(40.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
+                    .background(if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = getCategoryIcon(scan.category),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(20.dp)
-                )
+                if (isSelected) {
+                    Icon(Icons.Default.Check, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary)
+                } else {
+                    Icon(
+                        imageVector = getCategoryIcon(scan.category),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
             }
         },
         trailingContent = {
             Row {
+                IconButton(onClick = onEditNote) {
+                    Icon(
+                        imageVector = if (scan.note.isNullOrBlank()) Icons.Default.NoteAdd else Icons.Default.EditNote,
+                        contentDescription = "Edit Note",
+                        tint = MaterialTheme.colorScheme.outline
+                    )
+                }
                 IconButton(onClick = onToggleFavorite) {
                     Icon(
                         imageVector = if (scan.isFavorite) Icons.Default.Star else Icons.Default.StarOutline,
@@ -180,7 +255,83 @@ fun HistoryItem(
                 }
             }
         },
-        modifier = Modifier.padding(horizontal = 8.dp)
+        modifier = Modifier
+            .padding(horizontal = 8.dp)
+            .combinedClickable(
+                onClick = { if (isSelected) onToggleSelection() },
+                onLongClick = onToggleSelection
+            )
+            .background(if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f) else Color.Transparent)
+    )
+}
+
+@Composable
+fun NoteDialog(
+    initialNote: String,
+    onDismiss: () -> Unit,
+    onSave: (String) -> Unit
+) {
+    var text by remember { mutableStateOf(initialNote) }
+    
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.edit_note)) },
+        text = {
+            OutlinedTextField(
+                value = text,
+                onValueChange = { text = it },
+                modifier = Modifier.fillMaxWidth(),
+                placeholder = { Text("Gedächtnisstütze...") },
+                maxLines = 3
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = { onSave(text) }) {
+                Text("Speichern")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.cancel))
+            }
+        }
+    )
+}
+
+@Composable
+fun StatisticsDialog(
+    scans: List<ScanResult>,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.statistics)) },
+        text = {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Text("${stringResource(R.string.total_scans)}: ${scans.size}", fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(16.dp))
+                Text(stringResource(R.string.scans_by_category), style = MaterialTheme.typography.titleSmall)
+                
+                val stats = scans.groupBy { it.category }
+                ScanCategory.entries.forEach { category ->
+                    val count = stats[category]?.size ?: 0
+                    if (count > 0) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(category.name)
+                            Text(count.toString(), fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text("OK")
+            }
+        }
     )
 }
 

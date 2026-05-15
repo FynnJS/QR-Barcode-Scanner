@@ -34,6 +34,18 @@ class ScanHistoryRepository @Inject constructor(
         scanDao.deleteScan(result.toEntity())
     }
 
+    suspend fun deleteScans(ids: List<Long>) {
+        scanDao.deleteScans(ids)
+    }
+
+    suspend fun updateNote(id: Long, note: String?) {
+        scanDao.updateNote(id, note)
+    }
+
+    suspend fun updateFavorite(id: Long, isFavorite: Boolean) {
+        scanDao.updateFavorite(id, isFavorite)
+    }
+
     suspend fun deleteAllScans() {
         scanDao.deleteAllScans()
     }
