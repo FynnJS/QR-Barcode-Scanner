@@ -1,5 +1,6 @@
 package com.gamingfynn.qrbarcodescanner.ui.components
 
+import android.content.Intent
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -23,6 +24,7 @@ fun ResultBottomSheet(
     onDismiss: () -> Unit,
     onAction: (ScanContent) -> Unit
 ) {
+    val context = LocalContext.current
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState()
@@ -57,7 +59,17 @@ fun ResultBottomSheet(
             
             Spacer(modifier = Modifier.height(24.dp))
             
-            ActionButtons(content = result.content, onAction = onAction)
+            ActionButtons(
+                content = result.content,
+                onAction = onAction,
+                onShare = {
+                    val intent = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, result.rawValue)
+                    }
+                    context.startActivity(Intent.createChooser(intent, context.getString(R.string.share)))
+                }
+            )
             
             Spacer(modifier = Modifier.height(32.dp))
         }
@@ -75,7 +87,8 @@ fun SelectionContainer(content: @Composable () -> Unit) {
 @Composable
 private fun ActionButtons(
     content: ScanContent,
-    onAction: (ScanContent) -> Unit
+    onAction: (ScanContent) -> Unit,
+    onShare: () -> Unit
 ) {
     FlowRow(
         modifier = Modifier.fillMaxWidth(),
@@ -131,7 +144,7 @@ private fun ActionButtons(
             }
         }
         
-        OutlinedButton(onClick = { /* Share logic */ }) {
+        OutlinedButton(onClick = onShare) {
             Icon(Icons.Default.Share, contentDescription = null)
             Spacer(Modifier.width(8.dp))
             Text(stringResource(R.string.share))
