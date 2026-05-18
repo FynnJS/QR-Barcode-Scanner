@@ -46,8 +46,16 @@ class ScanHistoryRepository @Inject constructor(
         scanDao.updateFavorite(id, isFavorite)
     }
 
+    suspend fun updateFavorites(ids: List<Long>, isFavorite: Boolean) {
+        scanDao.updateFavorites(ids, isFavorite)
+    }
+
     suspend fun insertScans(entities: List<ScanEntity>) {
         scanDao.insertScans(entities)
+    }
+
+    suspend fun deleteOlderThan(cutoff: Long) {
+        scanDao.deleteOlderThan(cutoff)
     }
 
     suspend fun deleteAllScans() {

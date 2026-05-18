@@ -30,8 +30,14 @@ interface ScanDao {
     @Query("UPDATE scan_history SET isFavorite = :isFavorite WHERE id = :id")
     suspend fun updateFavorite(id: Long, isFavorite: Boolean)
 
+    @Query("UPDATE scan_history SET isFavorite = :isFavorite WHERE id IN (:ids)")
+    suspend fun updateFavorites(ids: List<Long>, isFavorite: Boolean)
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertScans(scans: List<ScanEntity>)
+
+    @Query("DELETE FROM scan_history WHERE timestamp < :cutoff")
+    suspend fun deleteOlderThan(cutoff: Long)
 
     @Query("DELETE FROM scan_history")
     suspend fun deleteAllScans()
