@@ -4,12 +4,15 @@ import android.util.Log
 import android.util.Size
 import android.view.ViewGroup
 import androidx.camera.core.*
+import androidx.camera.core.resolutionselector.ResolutionSelector
+import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
@@ -19,7 +22,7 @@ import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.common.InputImage
 import java.util.concurrent.Executors
 
-@OptIn(androidx.camera.core.ExperimentalGetImage::class)
+@ExperimentalGetImage
 @Composable
 fun CameraPreview(
     modifier: Modifier = Modifier,
@@ -27,9 +30,9 @@ fun CameraPreview(
     isFrontCamera: Boolean = false,
     zoomRatio: Float = 1f,
     onBarcodeScanned: (String, String) -> Unit,
-    onZoomChanged: (Float) -> Unit
+    onZoomChanged: (Float) -> Unit,
 ) {
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val cameraExecutor = remember { Executors.newSingleThreadExecutor() }
     
@@ -42,6 +45,61 @@ fun CameraPreview(
     }
 
     var camera: Camera? by remember { mutableStateOf(null) }
+    
+    val resolutionSelector = remember {
+        ResolutionSelector.Builder()
+            .setResolutionStrategy(
+                ResolutionStrategy(
+                    Size(1280, 720),
+                    ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER,
+                )
+            )
+            .build()
+    }
+
+    val preview = remember {
+        Preview.Builder()
+            .setResolutionSelector(resolutionSelector)
+            .build()
+    }
+    val imageAnalysis = remember {
+        ImageAnalysis.Builder()
+            .setResolutionSelector(resolutionSelector)
+            .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+            .build()
+    }
+
+    LaunchedEffect(lifecycleOwner, isFrontCamera) {
+        val cameraProviderFuture = ProcessCameraProvider.getInstance(context)
+        cameraProviderFuture.addListener(
+            {
+                val cameraProvider = cameraProviderFuture.get()
+                
+                val cameraSelector = if (isFrontCamera) {
+                    CameraSelector.DEFAULT_FRONT_CAMERA
+                } else {
+                    CameraSelector.DEFAULT_BACK_CAMERA
+                }
+
+                imageAnalysis.setAnalyzer(cameraExecutor) { imageProxy ->
+                    processImageProxy(barcodeScanner, imageProxy, onBarcodeScanned)
+                }
+
+                try {
+                    cameraProvider.unbindAll()
+                    camera = cameraProvider.bindToLifecycle(
+                        lifecycleOwner,
+                        cameraSelector,
+                        preview,
+                        imageAnalysis
+                    )
+                } catch (e: Exception) {
+                    Log.e("CameraPreview", "Use case binding failed", e)
+                }
+            },
+            ContextCompat.getMainExecutor(context),
+        )
+    }
 
     AndroidView(
         modifier = modifier.pointerInput(Unit) {
@@ -60,48 +118,10 @@ fun CameraPreview(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.MATCH_PARENT
                 )
+                preview.setSurfaceProvider(surfaceProvider)
             }
         },
-        update = { previewView ->
-            val cameraProviderFuture = ProcessCameraProvider.getInstance(context)
-            cameraProviderFuture.addListener({
-                val cameraProvider = cameraProviderFuture.get()
-                
-                val preview = Preview.Builder()
-                    .setTargetResolution(Size(1280, 720)) // Balanced resolution for performance and accuracy
-                    .build().also {
-                        it.setSurfaceProvider(previewView.surfaceProvider)
-                    }
-
-                val imageAnalysis = ImageAnalysis.Builder()
-                    .setTargetResolution(Size(1280, 720))
-                    .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
-                    .build()
-                    .also {
-                        it.setAnalyzer(cameraExecutor) { imageProxy ->
-                            processImageProxy(barcodeScanner, imageProxy, onBarcodeScanned)
-                        }
-                    }
-
-                val cameraSelector = if (isFrontCamera) {
-                    CameraSelector.DEFAULT_FRONT_CAMERA
-                } else {
-                    CameraSelector.DEFAULT_BACK_CAMERA
-                }
-
-                try {
-                    cameraProvider.unbindAll()
-                    camera = cameraProvider.bindToLifecycle(
-                        lifecycleOwner,
-                        cameraSelector,
-                        preview,
-                        imageAnalysis
-                    )
-                } catch (e: Exception) {
-                    Log.e("CameraPreview", "Use case binding failed", e)
-                }
-            }, ContextCompat.getMainExecutor(context))
-        }
+        update = {}
     )
 
     LaunchedEffect(isTorchEnabled, camera) {
@@ -114,18 +134,22 @@ fun CameraPreview(
         camera?.cameraControl?.setZoomRatio(zoomRatio)
     }
 
-    LaunchedEffect(isFrontCamera) {
-        // Trigger re-bind via update block
-    }
-
     DisposableEffect(Unit) {
         onDispose {
+            imageAnalysis.clearAnalyzer()
             cameraExecutor.shutdown()
+            barcodeScanner.close()
+            
+            // Also unbind all use cases to be safe when leaving the screen
+            val cameraProviderFuture = ProcessCameraProvider.getInstance(context)
+            if (cameraProviderFuture.isDone) {
+                cameraProviderFuture.get().unbindAll()
+            }
         }
     }
 }
 
-@androidx.camera.core.ExperimentalGetImage
+@ExperimentalGetImage
 private fun processImageProxy(
     barcodeScanner: com.google.mlkit.vision.barcode.BarcodeScanner,
     imageProxy: ImageProxy,
