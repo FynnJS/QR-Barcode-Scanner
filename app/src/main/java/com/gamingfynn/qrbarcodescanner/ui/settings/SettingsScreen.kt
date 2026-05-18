@@ -115,6 +115,39 @@ fun SettingsScreen(
                 )
             }
 
+            SettingsSection(title = "Datenschutz & Verlauf", icon = Icons.Default.Security) {
+                SettingsSwitchItem(
+                    label = stringResource(R.string.private_mode),
+                    icon = Icons.Default.VisibilityOff,
+                    checked = uiState.privateMode,
+                    onCheckedChange = viewModel::setPrivateMode
+                )
+                SettingsSwitchItem(
+                    label = stringResource(R.string.history_lock),
+                    icon = Icons.Default.Lock,
+                    checked = uiState.historyLock,
+                    onCheckedChange = viewModel::setHistoryLock
+                )
+                HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                Text(
+                    text = "${stringResource(R.string.auto_delete_history)}: ${autoDeleteLabel(uiState.autoDeleteDays)}",
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.padding(vertical = 8.dp)
+                )
+                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                    val options = listOf(0, 7, 30, 90)
+                    options.forEachIndexed { index, days ->
+                        SegmentedButton(
+                            selected = uiState.autoDeleteDays == days,
+                            onClick = { viewModel.setAutoDeleteDays(days) },
+                            shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size)
+                        ) {
+                            Text(autoDeleteLabel(days))
+                        }
+                    }
+                }
+            }
+
             SettingsSection(title = "Daten & Backup", icon = Icons.Default.Storage) {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
@@ -184,6 +217,24 @@ fun SettingsScreen(
                         modifier = Modifier.padding(top = 8.dp)
                     )
                 }
+
+                Column(modifier = Modifier.padding(vertical = 8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.ControlPointDuplicate, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Spacer(Modifier.width(12.dp))
+                        Text(
+                            text = "${stringResource(R.string.duplicate_window)}: ${uiState.duplicateWindow}ms",
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+                    }
+                    Slider(
+                        value = uiState.duplicateWindow.toFloat(),
+                        onValueChange = { viewModel.setDuplicateWindow(it.toLong()) },
+                        valueRange = 0f..10000f,
+                        steps = 9,
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
+                }
             }
 
             SettingsSection(title = stringResource(R.string.language), icon = Icons.Default.Language) {
@@ -217,7 +268,7 @@ fun SettingsScreen(
                     Icon(Icons.Default.Info, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     Spacer(Modifier.width(12.dp))
                     Text(
-                        text = "${stringResource(R.string.version)}: 1.1.7",
+                        text = "${stringResource(R.string.version)}: 1.1.8",
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Medium
                     )
@@ -258,6 +309,16 @@ fun SettingsSection(
             }
             content()
         }
+    }
+}
+
+private fun autoDeleteLabel(days: Int): String {
+    return when (days) {
+        0 -> "Nie"
+        7 -> "7 Tage"
+        30 -> "30 Tage"
+        90 -> "90 Tage"
+        else -> "$days Tage"
     }
 }
 
