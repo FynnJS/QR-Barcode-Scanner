@@ -2,6 +2,8 @@ package com.gamingfynn.qrbarcodescanner.di
 
 import android.content.Context
 import androidx.room.Room
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import com.gamingfynn.qrbarcodescanner.data.db.ScanDao
 import com.gamingfynn.qrbarcodescanner.data.db.ScanDatabase
 import dagger.Module
@@ -15,6 +17,13 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 object DatabaseModule {
 
+    private val MIGRATION_1_2 = object : Migration(1, 2) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE scan_history ADD COLUMN category TEXT NOT NULL DEFAULT 'OTHER'")
+            db.execSQL("ALTER TABLE scan_history ADD COLUMN isFavorite INTEGER NOT NULL DEFAULT 0")
+        }
+    }
+
     @Provides
     @Singleton
     fun provideScanDatabase(@ApplicationContext context: Context): ScanDatabase {
@@ -22,7 +31,9 @@ object DatabaseModule {
             context,
             ScanDatabase::class.java,
             "scan_database"
-        ).build()
+        )
+            .addMigrations(MIGRATION_1_2)
+            .build()
     }
 
     @Provides
