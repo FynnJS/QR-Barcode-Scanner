@@ -1,5 +1,11 @@
 # QR & Barcode Scanner - Release Notes
 
+## [1.1.7] - 2026-05-18
+### Fixed
+- **Stability:** Critical fix for CameraX lifecycle management to prevent crashes when switching between scanner, history, and settings.
+- **Architecture:** Refactored Settings and History screen logic for better stability and performance.
+- **Memory Management:** Improved cleanup of camera resources and barcode scanners.
+
 ## [1.1.6] - 2026-05-15
 ### Fixed
 - **Stability:** Resolved crashes when opening History and Settings screens.
