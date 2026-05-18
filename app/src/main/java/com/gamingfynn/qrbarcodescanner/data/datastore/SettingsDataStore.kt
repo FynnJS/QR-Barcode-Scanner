@@ -24,6 +24,10 @@ class SettingsDataStore @Inject constructor(
         val SCAN_COOLDOWN = longPreferencesKey("scan_cooldown")
         val APP_LANGUAGE = stringPreferencesKey("app_language")
         val BATCH_MODE = booleanPreferencesKey("batch_mode")
+        val PRIVATE_MODE = booleanPreferencesKey("private_mode")
+        val DUPLICATE_WINDOW = longPreferencesKey("duplicate_window")
+        val AUTO_DELETE_DAYS = intPreferencesKey("auto_delete_days")
+        val HISTORY_LOCK = booleanPreferencesKey("history_lock")
         val UPDATE_BANNER_DISMISSED_VERSION = stringPreferencesKey("update_banner_dismissed_version")
     }
 
@@ -34,6 +38,10 @@ class SettingsDataStore @Inject constructor(
     val scanCooldownFlow: Flow<Long> = context.dataStore.data.map { it[SCAN_COOLDOWN] ?: 200L }
     val appLanguageFlow: Flow<String> = context.dataStore.data.map { it[APP_LANGUAGE] ?: "en" }
     val batchModeFlow: Flow<Boolean> = context.dataStore.data.map { it[BATCH_MODE] ?: false }
+    val privateModeFlow: Flow<Boolean> = context.dataStore.data.map { it[PRIVATE_MODE] ?: false }
+    val duplicateWindowFlow: Flow<Long> = context.dataStore.data.map { it[DUPLICATE_WINDOW] ?: 2_500L }
+    val autoDeleteDaysFlow: Flow<Int> = context.dataStore.data.map { it[AUTO_DELETE_DAYS] ?: 0 }
+    val historyLockFlow: Flow<Boolean> = context.dataStore.data.map { it[HISTORY_LOCK] ?: false }
     val updateBannerDismissedVersionFlow: Flow<String> = context.dataStore.data.map { it[UPDATE_BANNER_DISMISSED_VERSION] ?: "" }
 
     suspend fun setDarkMode(mode: String) {
@@ -62,6 +70,22 @@ class SettingsDataStore @Inject constructor(
 
     suspend fun setBatchMode(enabled: Boolean) {
         context.dataStore.edit { it[BATCH_MODE] = enabled }
+    }
+
+    suspend fun setPrivateMode(enabled: Boolean) {
+        context.dataStore.edit { it[PRIVATE_MODE] = enabled }
+    }
+
+    suspend fun setDuplicateWindow(windowMs: Long) {
+        context.dataStore.edit { it[DUPLICATE_WINDOW] = windowMs }
+    }
+
+    suspend fun setAutoDeleteDays(days: Int) {
+        context.dataStore.edit { it[AUTO_DELETE_DAYS] = days }
+    }
+
+    suspend fun setHistoryLock(enabled: Boolean) {
+        context.dataStore.edit { it[HISTORY_LOCK] = enabled }
     }
 
     suspend fun setUpdateBannerDismissedVersion(version: String) {

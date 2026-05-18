@@ -1,6 +1,9 @@
 package com.gamingfynn.qrbarcodescanner.ui.scanner
 
 import android.Manifest
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -25,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.gamingfynn.qrbarcodescanner.MainViewModel
 import com.gamingfynn.qrbarcodescanner.R
+import com.gamingfynn.qrbarcodescanner.domain.model.ScanContent
 import com.gamingfynn.qrbarcodescanner.ui.components.PermissionDialog
 import com.gamingfynn.qrbarcodescanner.ui.components.ResultBottomSheet
 import com.gamingfynn.qrbarcodescanner.ui.components.ScanFrame
@@ -32,7 +36,7 @@ import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.isGranted
 import com.google.accompanist.permissions.rememberPermissionState
 
-@OptIn(ExperimentalPermissionsApi::class, ExperimentalMaterial3Api::class, androidx.camera.core.ExperimentalGetImage::class)
+@OptIn(ExperimentalPermissionsApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun ScannerScreen(
     viewModel: ScannerViewModel = hiltViewModel(),
@@ -82,23 +86,34 @@ fun ScannerScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 // Batch Mode Toggle
-                FilterChip(
-                    selected = uiState.isBatchMode,
-                    onClick = viewModel::toggleBatchMode,
-                    label = { Text("Batch Mode", color = Color.White) },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = if (uiState.isBatchMode) Icons.Default.Layers else Icons.Default.LayersClear,
-                            contentDescription = null,
-                            tint = if (uiState.isBatchMode) MaterialTheme.colorScheme.primary else Color.White
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = uiState.isBatchMode,
+                        onClick = viewModel::toggleBatchMode,
+                        label = { Text("Batch Mode", color = Color.White) },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = if (uiState.isBatchMode) Icons.Default.Layers else Icons.Default.LayersClear,
+                                contentDescription = null,
+                                tint = if (uiState.isBatchMode) MaterialTheme.colorScheme.primary else Color.White
+                            )
+                        },
+                        colors = FilterChipDefaults.filterChipColors(
+                            containerColor = Color.Black.copy(alpha = 0.5f),
+                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.8f)
+                        ),
+                        border = null
+                    )
+                    if (uiState.isPrivateMode) {
+                        AssistChip(
+                            onClick = {},
+                            label = { Text("Privat", color = Color.White) },
+                            leadingIcon = { Icon(Icons.Default.VisibilityOff, contentDescription = null, tint = Color.White) },
+                            colors = AssistChipDefaults.assistChipColors(containerColor = Color.Black.copy(alpha = 0.5f)),
+                            border = null
                         )
-                    },
-                    colors = FilterChipDefaults.filterChipColors(
-                        containerColor = Color.Black.copy(alpha = 0.5f),
-                        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.8f)
-                    ),
-                    border = null
-                )
+                    }
+                }
 
                 Row {
                     // Gallery Button
@@ -192,7 +207,42 @@ fun ScannerScreen(
         ResultBottomSheet(
             result = result,
             onDismiss = viewModel::onDismissBottomSheet,
-            onAction = { content -> /* Handle intelligent actions */ }
+            onAction = { content -> handleScanAction(context, content) }
         )
+    }
+}
+
+private fun handleScanAction(context: Context, content: ScanContent) {
+    when (content) {
+        is ScanContent.Url -> {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(content.url)))
+        }
+        is ScanContent.Email -> {
+            val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:${content.address}")).apply {
+                putExtra(Intent.EXTRA_SUBJECT, content.subject)
+                putExtra(Intent.EXTRA_TEXT, content.body)
+            }
+            context.startActivity(intent)
+        }
+        is ScanContent.Phone -> {
+            context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${content.number}")))
+        }
+        is ScanContent.Contact -> {
+            val intent = Intent(android.provider.ContactsContract.Intents.Insert.ACTION).apply {
+                type = android.provider.ContactsContract.RawContacts.CONTENT_TYPE
+                putExtra(android.provider.ContactsContract.Intents.Insert.NAME, content.name)
+                putExtra(android.provider.ContactsContract.Intents.Insert.PHONE, content.phone)
+                putExtra(android.provider.ContactsContract.Intents.Insert.EMAIL, content.email)
+            }
+            context.startActivity(intent)
+        }
+        is ScanContent.Text, is ScanContent.Wifi -> {
+            val value = when (content) {
+                is ScanContent.Text -> content.content
+                is ScanContent.Wifi -> "WIFI:S:${content.ssid};T:${content.encryption};P:${content.password};;"
+            }
+            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            clipboard.setPrimaryClip(ClipData.newPlainText("Scan", value))
+        }
     }
 }
