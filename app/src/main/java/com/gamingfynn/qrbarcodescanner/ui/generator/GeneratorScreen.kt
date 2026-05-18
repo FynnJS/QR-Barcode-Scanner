@@ -25,6 +25,9 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.gamingfynn.qrbarcodescanner.R
+import com.gamingfynn.qrbarcodescanner.util.QrImageExporter
+import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -32,9 +35,13 @@ fun GeneratorScreen(
     viewModel: GeneratorViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
 
+    Scaffold(snackbarHost = { SnackbarHost(snackbarHostState) }) { scaffoldPadding ->
     Surface(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().padding(scaffoldPadding),
         color = MaterialTheme.colorScheme.background
     ) {
         Column(
@@ -73,14 +80,16 @@ fun GeneratorScreen(
                             Icons.Default.Language, 
                             Icons.Default.Wifi,
                             Icons.Default.ContactPage,
-                            Icons.Default.Email
+                            Icons.Default.Email,
+                            Icons.Default.Phone
                         )
                         val labels = listOf(
                             R.string.text, 
                             R.string.url, 
                             R.string.wifi,
                             R.string.contact,
-                            R.string.email
+                            R.string.email,
+                            R.string.phone
                         )
                         
                         types.forEachIndexed { index, type ->
@@ -161,6 +170,22 @@ fun GeneratorScreen(
                                 label = { Text(stringResource(R.string.phone)) },
                                 shape = MaterialTheme.shapes.medium
                             )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            OutlinedTextField(
+                                value = uiState.contactEmail,
+                                onValueChange = viewModel::onContactEmailChanged,
+                                modifier = Modifier.fillMaxWidth(),
+                                label = { Text(stringResource(R.string.email)) },
+                                shape = MaterialTheme.shapes.medium
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            OutlinedTextField(
+                                value = uiState.contactOrg,
+                                onValueChange = viewModel::onContactOrgChanged,
+                                modifier = Modifier.fillMaxWidth(),
+                                label = { Text(stringResource(R.string.organization)) },
+                                shape = MaterialTheme.shapes.medium
+                            )
                         }
                         QrTypeEnum.EMAIL -> {
                             OutlinedTextField(
@@ -186,6 +211,15 @@ fun GeneratorScreen(
                                 label = { Text(stringResource(R.string.body)) },
                                 shape = MaterialTheme.shapes.medium,
                                 minLines = 3
+                            )
+                        }
+                        QrTypeEnum.PHONE -> {
+                            OutlinedTextField(
+                                value = uiState.phoneNumber,
+                                onValueChange = viewModel::onPhoneNumberChanged,
+                                modifier = Modifier.fillMaxWidth(),
+                                label = { Text(stringResource(R.string.phone)) },
+                                shape = MaterialTheme.shapes.medium
                             )
                         }
                     }
@@ -250,6 +284,28 @@ fun GeneratorScreen(
                             onColorSelected = { viewModel.onColorChanged(uiState.foregroundColor, it.toArgb()) }
                         )
                     }
+
+                    Spacer(Modifier.height(12.dp))
+
+                    Text(stringResource(R.string.error_correction), style = MaterialTheme.typography.bodyMedium)
+                    Spacer(Modifier.height(8.dp))
+                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                        val levels = listOf(
+                            ErrorCorrectionLevel.L,
+                            ErrorCorrectionLevel.M,
+                            ErrorCorrectionLevel.Q,
+                            ErrorCorrectionLevel.H
+                        )
+                        levels.forEachIndexed { index, level ->
+                            SegmentedButton(
+                                selected = uiState.errorCorrectionLevel == level,
+                                onClick = { viewModel.onErrorCorrectionChanged(level) },
+                                shape = SegmentedButtonDefaults.itemShape(index = index, count = levels.size)
+                            ) {
+                                Text(level.name)
+                            }
+                        }
+                    }
                 }
             }
 
@@ -278,7 +334,14 @@ fun GeneratorScreen(
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Button(
-                            onClick = { /* Save logic */ },
+                            onClick = {
+                                val saved = QrImageExporter.saveToGallery(context, bitmap)
+                                coroutineScope.launch {
+                                    snackbarHostState.showSnackbar(
+                                        if (saved) context.getString(R.string.qr_saved) else context.getString(R.string.backup_error)
+                                    )
+                                }
+                            },
                             modifier = Modifier.weight(1f),
                             shape = MaterialTheme.shapes.medium
                         ) {
@@ -287,7 +350,7 @@ fun GeneratorScreen(
                             Text(stringResource(R.string.save_gallery))
                         }
                         OutlinedButton(
-                            onClick = { /* Share logic */ },
+                            onClick = { QrImageExporter.share(context, bitmap) },
                             modifier = Modifier.weight(1f),
                             shape = MaterialTheme.shapes.medium
                         ) {
@@ -323,6 +386,7 @@ fun GeneratorScreen(
             
             Spacer(modifier = Modifier.height(32.dp))
         }
+    }
     }
 }
 

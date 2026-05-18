@@ -22,4 +22,8 @@ sealed class QrType {
         val subject: String = "",
         val body: String = ""
     ) : QrType()
+
+    data class Phone(
+        val number: String
+    ) : QrType()
 }

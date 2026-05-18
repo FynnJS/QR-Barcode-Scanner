@@ -5,6 +5,7 @@ import android.graphics.Color
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gamingfynn.qrbarcodescanner.util.QrBitmapGenerator
+import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.*
@@ -26,17 +27,19 @@ data class GeneratorUiState(
     val emailRecipient: String = "",
     val emailSubject: String = "",
     val emailBody: String = "",
+    val phoneNumber: String = "",
     val selectedType: QrTypeEnum = QrTypeEnum.TEXT,
     val qrBitmap: Bitmap? = null,
     val foregroundColor: Int = Color.BLACK,
     val backgroundColor: Int = Color.WHITE,
     val isDots: Boolean = false,
+    val errorCorrectionLevel: ErrorCorrectionLevel = ErrorCorrectionLevel.M,
     val size: Int = 512,
     val isGenerating: Boolean = false
 )
 
 enum class QrTypeEnum {
-    TEXT, WIFI, URL, CONTACT, EMAIL
+    TEXT, WIFI, URL, CONTACT, EMAIL, PHONE
 }
 
 @HiltViewModel
@@ -55,6 +58,7 @@ class GeneratorViewModel @Inject constructor() : ViewModel() {
                     QrTypeEnum.WIFI -> state.wifiSsid.isNotBlank()
                     QrTypeEnum.CONTACT -> state.contactFirstName.isNotBlank()
                     QrTypeEnum.EMAIL -> state.emailRecipient.isNotBlank()
+                    QrTypeEnum.PHONE -> state.phoneNumber.isNotBlank()
                 }
                 if (hasContent) {
                     generateQr(state)
@@ -109,6 +113,10 @@ class GeneratorViewModel @Inject constructor() : ViewModel() {
         _uiState.update { it.copy(emailBody = body) }
     }
 
+    fun onPhoneNumberChanged(phone: String) {
+        _uiState.update { it.copy(phoneNumber = phone) }
+    }
+
     fun onTypeChanged(type: QrTypeEnum) {
         _uiState.update { it.copy(selectedType = type) }
     }
@@ -119,6 +127,10 @@ class GeneratorViewModel @Inject constructor() : ViewModel() {
 
     fun toggleDots() {
         _uiState.update { it.copy(isDots = !it.isDots) }
+    }
+
+    fun onErrorCorrectionChanged(level: ErrorCorrectionLevel) {
+        _uiState.update { it.copy(errorCorrectionLevel = level) }
     }
 
     private fun generateQr(state: GeneratorUiState) {
@@ -132,13 +144,15 @@ class GeneratorViewModel @Inject constructor() : ViewModel() {
                     state.contactPhone, state.contactEmail, state.contactOrg
                 )
                 QrTypeEnum.EMAIL -> QrType.Email(state.emailRecipient, state.emailSubject, state.emailBody)
+                QrTypeEnum.PHONE -> QrType.Phone(state.phoneNumber)
             }
             val bitmap = QrBitmapGenerator.generate(
                 qrType = qrType,
                 size = state.size,
                 foregroundColor = state.foregroundColor,
                 backgroundColor = state.backgroundColor,
-                isDots = state.isDots
+                isDots = state.isDots,
+                errorCorrectionLevel = state.errorCorrectionLevel
             )
             _uiState.update { it.copy(qrBitmap = bitmap) }
         }

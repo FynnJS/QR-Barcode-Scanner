@@ -5,6 +5,7 @@ import android.graphics.Color
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
+import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import java.util.EnumMap
 
 import com.gamingfynn.qrbarcodescanner.domain.model.QrType
@@ -15,7 +16,8 @@ object QrBitmapGenerator {
         size: Int,
         foregroundColor: Int = Color.BLACK,
         backgroundColor: Int = Color.WHITE,
-        isDots: Boolean = false
+        isDots: Boolean = false,
+        errorCorrectionLevel: ErrorCorrectionLevel = ErrorCorrectionLevel.M
     ): Bitmap? {
         val content = when (qrType) {
             is QrType.Text -> qrType.content
@@ -35,12 +37,16 @@ object QrBitmapGenerator {
             is QrType.Email -> {
                 "MATMSG:TO:${qrType.recipient};SUB:${qrType.subject};BODY:${qrType.body};;"
             }
+            is QrType.Phone -> {
+                "tel:${qrType.number}"
+            }
         }
 
         return try {
             val hints = EnumMap<EncodeHintType, Any>(EncodeHintType::class.java)
             hints[EncodeHintType.CHARACTER_SET] = "UTF-8"
             hints[EncodeHintType.MARGIN] = 1
+            hints[EncodeHintType.ERROR_CORRECTION] = errorCorrectionLevel
 
             val writer = QRCodeWriter()
             val bitMatrix = writer.encode(content, BarcodeFormat.QR_CODE, size, size, hints)
