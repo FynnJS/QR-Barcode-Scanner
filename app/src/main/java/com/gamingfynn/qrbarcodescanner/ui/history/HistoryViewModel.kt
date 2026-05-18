@@ -34,35 +34,31 @@ class HistoryViewModel @Inject constructor(
 
     @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
     val uiState: StateFlow<HistoryUiState> = combine(
-        _searchQuery.debounce(300L),
+        _searchQuery.debounce(300L).flatMapLatest { query ->
+            if (query.isBlank()) {
+                repository.getAllScans()
+            } else {
+                repository.searchScans(query)
+            }
+        },
         _selectedCategory,
         _showOnlyFavorites,
         _selectedIds,
         _isSelectionMode
-    ) { query, category, onlyFavorites, selectedIds, isSelectionMode ->
-        val baseFlow = if (query.isBlank()) {
-            repository.getAllScans()
-        } else {
-            repository.searchScans(query)
+    ) { scans, category, onlyFavorites, selectedIds, isSelectionMode ->
+        val filteredScans = scans.filter { scan ->
+            (category == null || scan.category == category) &&
+            (!onlyFavorites || scan.isFavorite)
         }
-        
-        baseFlow.map { list ->
-            list.filter { scan ->
-                (category == null || scan.category == category) &&
-                (!onlyFavorites || scan.isFavorite)
-            }
-        }.map { filteredList ->
-            HistoryUiState(
-                scans = filteredList,
-                searchQuery = query,
-                selectedCategory = category,
-                showOnlyFavorites = onlyFavorites,
-                selectedIds = selectedIds,
-                isSelectionMode = isSelectionMode
-            )
-        }
-    }.flatMapLatest { it }
-    .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), HistoryUiState())
+        HistoryUiState(
+            scans = filteredScans,
+            searchQuery = _searchQuery.value,
+            selectedCategory = category,
+            showOnlyFavorites = onlyFavorites,
+            selectedIds = selectedIds,
+            isSelectionMode = isSelectionMode
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), HistoryUiState())
 
     fun onSearchQueryChanged(query: String) {
         _searchQuery.value = query
