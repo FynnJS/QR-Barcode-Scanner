@@ -21,6 +21,7 @@ import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.common.InputImage
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 
 @ExperimentalGetImage
 @Composable
@@ -35,6 +36,8 @@ fun CameraPreview(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val cameraExecutor = remember { Executors.newSingleThreadExecutor() }
+    val isDisposed = remember { AtomicBoolean(false) }
+    val currentOnBarcodeScanned by rememberUpdatedState(onBarcodeScanned)
     
     // Configure scanner to support all formats for better barcode detection
     val barcodeScanner = remember { 
@@ -70,10 +73,18 @@ fun CameraPreview(
     }
 
     LaunchedEffect(lifecycleOwner, isFrontCamera) {
+        isDisposed.set(false)
         val cameraProviderFuture = ProcessCameraProvider.getInstance(context)
         cameraProviderFuture.addListener(
             {
-                val cameraProvider = cameraProviderFuture.get()
+                if (isDisposed.get()) return@addListener
+
+                val cameraProvider = try {
+                    cameraProviderFuture.get()
+                } catch (e: Exception) {
+                    Log.e("CameraPreview", "Could not get camera provider", e)
+                    return@addListener
+                }
                 
                 val cameraSelector = if (isFrontCamera) {
                     CameraSelector.DEFAULT_FRONT_CAMERA
@@ -82,10 +93,18 @@ fun CameraPreview(
                 }
 
                 imageAnalysis.setAnalyzer(cameraExecutor) { imageProxy ->
-                    processImageProxy(barcodeScanner, imageProxy, onBarcodeScanned)
+                    if (isDisposed.get()) {
+                        imageProxy.close()
+                    } else {
+                        processImageProxy(barcodeScanner, imageProxy, currentOnBarcodeScanned)
+                    }
                 }
 
                 try {
+                    if (isDisposed.get()) {
+                        imageAnalysis.clearAnalyzer()
+                        return@addListener
+                    }
                     cameraProvider.unbindAll()
                     camera = cameraProvider.bindToLifecycle(
                         lifecycleOwner,
@@ -136,15 +155,21 @@ fun CameraPreview(
 
     DisposableEffect(Unit) {
         onDispose {
+            isDisposed.set(true)
             imageAnalysis.clearAnalyzer()
-            cameraExecutor.shutdown()
-            barcodeScanner.close()
             
             // Also unbind all use cases to be safe when leaving the screen
             val cameraProviderFuture = ProcessCameraProvider.getInstance(context)
             if (cameraProviderFuture.isDone) {
-                cameraProviderFuture.get().unbindAll()
+                try {
+                    cameraProviderFuture.get().unbindAll()
+                } catch (e: Exception) {
+                    Log.e("CameraPreview", "Camera unbind failed", e)
+                }
             }
+
+            cameraExecutor.shutdown()
+            barcodeScanner.close()
         }
     }
 }
@@ -157,21 +182,26 @@ private fun processImageProxy(
 ) {
     val mediaImage = imageProxy.image
     if (mediaImage != null) {
-        val image = InputImage.fromMediaImage(mediaImage, imageProxy.imageInfo.rotationDegrees)
-        barcodeScanner.process(image)
-            .addOnSuccessListener { barcodes ->
-                for (barcode in barcodes) {
-                    barcode.rawValue?.let { value ->
-                        onBarcodeScanned(value, barcode.format.toString())
+        try {
+            val image = InputImage.fromMediaImage(mediaImage, imageProxy.imageInfo.rotationDegrees)
+            barcodeScanner.process(image)
+                .addOnSuccessListener { barcodes ->
+                    for (barcode in barcodes) {
+                        barcode.rawValue?.let { value ->
+                            onBarcodeScanned(value, barcode.format.toString())
+                        }
                     }
                 }
-            }
-            .addOnFailureListener {
-                Log.e("CameraPreview", "Barcode scanning failed", it)
-            }
-            .addOnCompleteListener {
-                imageProxy.close()
-            }
+                .addOnFailureListener {
+                    Log.e("CameraPreview", "Barcode scanning failed", it)
+                }
+                .addOnCompleteListener {
+                    imageProxy.close()
+                }
+        } catch (e: Exception) {
+            Log.e("CameraPreview", "Barcode scanner rejected frame", e)
+            imageProxy.close()
+        }
     } else {
         imageProxy.close()
     }
