@@ -1,8 +1,13 @@
 package com.gamingfynn.qrbarcodescanner.ui.settings
 
+import android.content.Context
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gamingfynn.qrbarcodescanner.data.datastore.SettingsDataStore
+import com.gamingfynn.qrbarcodescanner.data.repository.ScanHistoryRepository
+import com.gamingfynn.qrbarcodescanner.domain.model.ScanResult
+import com.gamingfynn.qrbarcodescanner.util.BackupManager
 import com.gamingfynn.qrbarcodescanner.util.LocaleHelper
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.*
@@ -20,7 +25,8 @@ data class SettingsUiState(
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
-    private val settingsDataStore: SettingsDataStore
+    private val settingsDataStore: SettingsDataStore,
+    private val repository: ScanHistoryRepository
 ) : ViewModel() {
 
     val uiState: StateFlow<SettingsUiState> = combine(
@@ -82,6 +88,22 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             settingsDataStore.setAppLanguage(language)
             LocaleHelper.applyLocale(language)
+        }
+    }
+
+    private val _scans = repository.getAllScans()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    fun exportBackup(context: Context) {
+        BackupManager.exportBackup(context, _scans.value)
+    }
+
+    fun importBackup(context: Context, uri: Uri) {
+        viewModelScope.launch {
+            val list = BackupManager.importBackup(context, uri)
+            if (list != null) {
+                repository.insertScans(list)
+            }
         }
     }
 }

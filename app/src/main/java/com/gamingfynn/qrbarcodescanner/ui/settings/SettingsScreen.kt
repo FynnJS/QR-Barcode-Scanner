@@ -20,9 +20,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.gamingfynn.qrbarcodescanner.MainViewModel
 import com.gamingfynn.qrbarcodescanner.R
 
-import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.launch
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
@@ -124,24 +121,15 @@ fun SettingsScreen(
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     val context = androidx.compose.ui.platform.LocalContext.current
-                    val historyViewModel: com.gamingfynn.qrbarcodescanner.ui.history.HistoryViewModel = hiltViewModel()
-                    val historyState by historyViewModel.uiState.collectAsState()
                     val importLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
                         contract = androidx.activity.result.contract.ActivityResultContracts.GetContent(),
                         onResult = { uri ->
-                            uri?.let {
-                                val list = com.gamingfynn.qrbarcodescanner.util.BackupManager.importBackup(context, it)
-                                if (list != null) {
-                                    viewModel.viewModelScope.launch {
-                                        historyViewModel.importScans(list)
-                                    }
-                                }
-                            }
+                            uri?.let { viewModel.importBackup(context, it) }
                         }
                     )
                     
                     Button(
-                        onClick = { com.gamingfynn.qrbarcodescanner.util.BackupManager.exportBackup(context, historyState.scans) },
+                        onClick = { viewModel.exportBackup(context) },
                         modifier = Modifier.weight(1f),
                         shape = MaterialTheme.shapes.medium
                     ) {
@@ -229,7 +217,7 @@ fun SettingsScreen(
                     Icon(Icons.Default.Info, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     Spacer(Modifier.width(12.dp))
                     Text(
-                        text = "${stringResource(R.string.version)}: 1.1.6",
+                        text = "${stringResource(R.string.version)}: 1.1.7",
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Medium
                     )
