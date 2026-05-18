@@ -40,6 +40,7 @@ fun HistoryScreen(
     val scrollState = rememberScrollState()
     var showStats by remember { mutableStateOf(false) }
     var editingScan by remember { mutableStateOf<ScanResult?>(null) }
+    var detailScan by remember { mutableStateOf<ScanResult?>(null) }
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -68,8 +69,16 @@ fun HistoryScreen(
                             fontWeight = FontWeight.Bold
                         )
                     }
-                    IconButton(onClick = viewModel::deleteSelected) {
-                        Icon(Icons.Default.Delete, contentDescription = "Delete Selected", tint = MaterialTheme.colorScheme.error)
+                    Row {
+                        IconButton(onClick = { ExportManager.exportToCsv(context, uiState.scans.filter { uiState.selectedIds.contains(it.id) }) }) {
+                            Icon(Icons.Default.Share, contentDescription = "Export Selected")
+                        }
+                        IconButton(onClick = viewModel::favoriteSelected) {
+                            Icon(Icons.Default.Star, contentDescription = "Favorite Selected")
+                        }
+                        IconButton(onClick = viewModel::deleteSelected) {
+                            Icon(Icons.Default.Delete, contentDescription = "Delete Selected", tint = MaterialTheme.colorScheme.error)
+                        }
                     }
                 }
             } else {
@@ -142,6 +151,38 @@ fun HistoryScreen(
                     }
                 }
 
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    DateFilter.entries.forEach { filter ->
+                        FilterChip(
+                            selected = uiState.selectedDateFilter == filter,
+                            onClick = { viewModel.onDateFilterSelected(filter) },
+                            label = { Text(dateFilterLabel(filter)) }
+                        )
+                    }
+                }
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    HistorySortMode.entries.forEach { sortMode ->
+                        FilterChip(
+                            selected = uiState.sortMode == sortMode,
+                            onClick = { viewModel.onSortModeSelected(sortMode) },
+                            label = { Text(sortModeLabel(sortMode)) }
+                        )
+                    }
+                }
+
                 if (uiState.scans.isEmpty()) {
                     EmptyHistoryState()
                 } else {
@@ -156,7 +197,8 @@ fun HistoryScreen(
                                 onDelete = { viewModel.deleteScan(scan) },
                                 onToggleFavorite = { viewModel.toggleFavorite(scan) },
                                 onToggleSelection = { viewModel.toggleSelection(scan.id) },
-                                onEditNote = { editingScan = scan }
+                                onEditNote = { editingScan = scan },
+                                onOpenDetail = { detailScan = scan }
                             )
                         }
                     }
@@ -179,6 +221,17 @@ fun HistoryScreen(
             }
         )
     }
+
+    detailScan?.let { scan ->
+        ScanDetailDialog(
+            scan = scan,
+            onDismiss = { detailScan = null },
+            onEditNote = {
+                editingScan = scan
+                detailScan = null
+            }
+        )
+    }
 }
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
@@ -189,7 +242,8 @@ fun HistoryItem(
     onDelete: () -> Unit,
     onToggleFavorite: () -> Unit,
     onToggleSelection: () -> Unit,
-    onEditNote: () -> Unit
+    onEditNote: () -> Unit,
+    onOpenDetail: () -> Unit
 ) {
     val dateFormat = remember { SimpleDateFormat("dd. MMM, HH:mm", Locale.getDefault()) }
     
@@ -263,10 +317,47 @@ fun HistoryItem(
         modifier = Modifier
             .padding(horizontal = 8.dp)
             .combinedClickable(
-                onClick = { if (isSelected) onToggleSelection() },
+                onClick = { if (isSelected) onToggleSelection() else onOpenDetail() },
                 onLongClick = onToggleSelection
             )
             .background(if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f) else Color.Transparent)
+    )
+}
+
+@Composable
+fun ScanDetailDialog(
+    scan: ScanResult,
+    onDismiss: () -> Unit,
+    onEditNote: () -> Unit
+) {
+    val dateFormat = remember { SimpleDateFormat("dd. MMM yyyy, HH:mm:ss", Locale.getDefault()) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.scan_details)) },
+        text = {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Text(scan.rawValue, style = MaterialTheme.typography.bodyLarge)
+                Spacer(Modifier.height(12.dp))
+                Text("${stringResource(R.string.type)}: ${scan.type}")
+                Text("${stringResource(R.string.category)}: ${scan.category.name}")
+                Text("${stringResource(R.string.date)}: ${dateFormat.format(Date(scan.timestamp))}")
+                if (!scan.note.isNullOrBlank()) {
+                    Spacer(Modifier.height(12.dp))
+                    Text(scan.note, color = MaterialTheme.colorScheme.primary, fontStyle = FontStyle.Italic)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onEditNote) {
+                Text(stringResource(R.string.edit_note))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("OK")
+            }
+        }
     )
 }
 
@@ -357,6 +448,24 @@ fun EmptyHistoryState() {
                 color = MaterialTheme.colorScheme.outline
             )
         }
+    }
+}
+
+private fun dateFilterLabel(filter: DateFilter): String {
+    return when (filter) {
+        DateFilter.ALL -> "Alle"
+        DateFilter.TODAY -> "Heute"
+        DateFilter.WEEK -> "7 Tage"
+        DateFilter.MONTH -> "30 Tage"
+    }
+}
+
+private fun sortModeLabel(sortMode: HistorySortMode): String {
+    return when (sortMode) {
+        HistorySortMode.NEWEST -> "Neueste"
+        HistorySortMode.OLDEST -> "Älteste"
+        HistorySortMode.FAVORITES -> "Favoriten"
+        HistorySortMode.TYPE -> "Typ"
     }
 }
 
