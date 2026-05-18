@@ -1,5 +1,22 @@
 # QR & Barcode Scanner - Release Notes
 
+## [1.1.8] - 2026-05-18
+### Added
+- **Private Mode:** Scan codes without saving them to history.
+- **Duplicate Protection:** Prevent duplicate scans within a configurable time window.
+- **Scan Feedback:** Actual haptic and sound feedback based on settings.
+- **Enhanced History:** New period filters, sorting options, and a detailed scan info dialog.
+- **Bulk Actions:** Multi-select scans to delete, favorite, or export as CSV.
+- **Auto-Cleanup:** Automatically delete history entries older than 7, 30, or 90 days.
+- **Generator Improvements:** Added Phone type, expanded Contact fields, and selectable Error Correction Levels (L, M, Q, H).
+- **Export & Share:** Save generated QR codes as PNG to gallery or share them directly.
+- **Result Actions:** Fully functional buttons for URLs, Emails, Phone calls, Contacts, and WiFi.
+
+### Fixed
+- **Database:** Fixed Room migration to prevent crashes on existing installations.
+- **Camera:** Hardened CameraX lifecycle handling to prevent race conditions and crashes.
+- **UI:** Fixed German translations and improved labels across the app.
+
 ## [1.1.7] - 2026-05-18
 ### Fixed
 - **Stability:** Critical fix for CameraX lifecycle management to prevent crashes when switching between scanner, history, and settings.
