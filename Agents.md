@@ -1,0 +1,95 @@
+# QR & Barcode Scanner - Project Documentation for AI Agents
+
+This file is the shared project memory for all AI agents working on this repository. Keep it up to date whenever a change introduces relevant architecture decisions, workflows, integration details, or pitfalls that future developers and agents need to know.
+
+## Project Overview
+The **QR & Barcode Scanner** is a modern Android application for scanning, generating, storing, exporting, and acting on QR codes and barcodes. It follows current Android best practices and uses a modular Kotlin/Compose tech stack.
+
+## Technical Specifications (Update May 2026)
+- **Minimum SDK:** 26 (Android 8.0)
+- **Target SDK:** 35 (Android 15)
+- **Language:** Kotlin 2.3.21 (with AGP built-in support)
+- **UI Framework:** Jetpack Compose (using Kotlin Compose Compiler Plugin)
+- **Build System:** Gradle 9.5.1
+- **Android Gradle Plugin (AGP):** 9.2.1
+- **Dependency Injection:** Hilt 2.59.2
+- **Database:** Room 2.8.4
+- **Local Storage:** DataStore Preferences 1.1.1
+- **Scanning Engine:** ML Kit Barcode Scanning 17.3.0
+- **Generation Engine:** ZXing 3.5.3
+- **Camera Support:** CameraX 1.4.0 (Compatible with 16 KB page size devices)
+- **Networking:** OkHttp 4.12.0
+- **Java Toolchain:** Java 17 via `kotlin { jvmToolchain(17) }`
+- **Application ID / Namespace:** `com.gamingfynn.qrbarcodescanner`
+- **Current Version:** `versionCode 10`, `versionName 1.1.8`
+
+## Project Structure
+- `ui/`: Contains Compose screens and components (Scanner, Generator, History, Settings).
+- `data/`: Data sources including Room database and DataStore.
+- `domain/`: Business logic and models.
+- `util/`: Helper classes (UpdateManager, LocaleHelper).
+
+## Architecture & Implementation Notes
+- The app uses a Compose-first UI with Material 3 components and feature-focused screens.
+- Hilt is used for dependency injection; keep dependencies injectable instead of constructing shared services directly inside UI code.
+- Room stores scan history and related metadata locally. Room schema and migrations must remain safe for existing installations.
+- DataStore Preferences stores user-facing settings such as dark mode, language, feedback options, duplicate protection, private mode, and cleanup preferences.
+- CameraX owns the camera lifecycle. Scanner changes must be careful about lifecycle cleanup when navigating between Scanner, Generator, History, and Settings.
+- ML Kit is the live scanning engine; ZXing is the generation engine. Avoid mixing responsibilities unless there is a clear technical reason.
+- OkHttp is used by the update flow. Keep network behavior resilient and avoid blocking UI code.
+- Edge-to-edge behavior and system bars are part of the app experience. UI changes must be checked for status bar and navigation bar overlap.
+- The project intentionally uses the Kotlin Compose Compiler Plugin and Kotlin 2.x conventions. Do not reintroduce legacy `kotlinOptions`; use the top-level `kotlin {}` block and Java/Kotlin toolchains.
+
+## Core Features
+- **Scanner:** Real-time scanning using ML Kit and CameraX.
+- **Generator:** Create QR codes from text, URLs, Wifi, Contacts, and more.
+- **History:** Local storage of scanned results with action triggers.
+- **Settings:** App-wide configurations for Dark Mode, Language, Feedback, and Update checks.
+- **Update Manager:** Checks for new releases directly from the GitHub repository.
+- **Private Mode:** Allows scans without saving them to history.
+- **Duplicate Protection:** Prevents repeated scans within a configurable time window.
+- **Export & Share:** Supports CSV export for history and PNG/share flows for generated QR codes.
+- **Backup/Restore:** Supports scan history import/export.
+
+## Developer & Agent Guidelines
+1. **Read this file first:** Before changing code, read `Agents.md` and follow the project-specific guidance in it.
+2. **Respect existing work:** The worktree may contain user changes. Do not revert, overwrite, or clean up unrelated changes unless the user explicitly asks for it.
+3. **Build Integrity:** After every modification, a full build check must be performed to ensure no errors were introduced. Use `./gradlew assembleDebug` on Unix-like shells or `.\gradlew.bat assembleDebug` on Windows.
+4. **Commit & Push Policy:** If the requested changes are complete and the build check succeeds, create a Git commit and immediately push it to the remote repository on GitHub.
+5. **Commit Messages:** Commit messages must be descriptive and explain what changed and why. Prefer concise imperative messages, for example `Document agent workflow guidelines`.
+6. **Release Documentation:** For every version upgrade or user-visible release change, update the central `RELEASE_NOTES.md` file in the repository root. Preserve all previous notes in reverse chronological order.
+7. **Project Knowledge Maintenance:** If a change introduces a new architectural decision, integration behavior, workflow requirement, migration rule, or recurring pitfall, add it to this `Agents.md` file.
+8. **16 KB Compatibility:** All native libraries and build configurations must remain compatible with 16 KB page size devices, which is required for Target API 35+ readiness. Keep `jniLibs.useLegacyPackaging = false` unless there is a documented reason to change it.
+9. **Kotlin 2.0+ Rules:** Be mindful of stricter type inference and the removal of legacy `kotlinOptions`. Use `jvmToolchain` and the top-level `kotlin {}` block for configuration.
+10. **Room Migrations:** Any database schema change must include a safe migration path for existing users. Never rely on destructive migrations unless the user explicitly approves that trade-off.
+11. **UI Quality:** UI changes must remain visually consistent with Material 3, responsive across screen sizes, accessible, and safe around system bars.
+12. **Scanner Stability:** Any CameraX, ML Kit, or navigation change must be checked for lifecycle regressions, especially when switching between scanner, history, generator, and settings.
+13. **Update Flow:** Update checks compare app versions against GitHub releases. Preserve semantic version handling and avoid changes that can trigger repeated update prompts for the same or older versions.
+14. **Localization:** User-facing strings should remain localization-friendly. When adding visible text, check existing string resource patterns before hardcoding.
+15. **Verification Notes:** When finalizing work, report what was changed, what build/test command was run, and whether commit/push succeeded.
+
+## Standard Agent Workflow
+1. Inspect the current worktree with `git status --short`.
+2. Read the files relevant to the request before editing.
+3. Make narrowly scoped changes that match the existing architecture and style.
+4. Run formatting or focused tests when relevant.
+5. Run the full debug build with `.\gradlew.bat assembleDebug` from the repository root.
+6. Review the diff with `git diff`.
+7. If the build succeeds, commit the completed work with a descriptive message.
+8. Push the commit to the configured remote.
+9. Summarize the result, including build status and commit/push status.
+
+## Versioning & Release Notes
+- The Android version is defined in `app/build.gradle.kts` via `versionCode` and `versionName`.
+- Every release/version bump must update `RELEASE_NOTES.md` with a new top entry.
+- Keep release notes concise, user-readable, and grouped by sections such as `Added`, `Changed`, `Fixed`, or `Technical`.
+- Do not remove historical release notes.
+- If a change is internal only and does not ship a new version, release notes are optional unless the user asks for them.
+
+## Important Pitfalls
+- Camera lifecycle bugs can cause crashes when switching tabs or leaving the scanner screen. Always check resource cleanup and lifecycle binding.
+- FileProvider authorities must stay aligned with the application ID for APK installation and export/share flows.
+- Backup/restore and CSV export need robust URI and permission handling across Android versions.
+- Duplicate scan protection and private mode affect whether scans are saved. New scan flows must preserve both behaviors.
+- Generated QR export/share flows should keep working without requiring broad storage permissions.
+- Existing users may already have older Room schemas. Database changes need migration coverage.
