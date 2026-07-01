@@ -21,7 +21,7 @@ The **QR & Barcode Scanner** is a modern Android application for scanning, gener
 - **Networking:** OkHttp 4.12.0
 - **Java Toolchain:** Java 17 via `kotlin { jvmToolchain(17) }`
 - **Application ID / Namespace:** `com.gamingfynn.qrbarcodescanner`
-- **Current Version:** `versionCode 10`, `versionName 1.1.8`
+- **Current Version:** `versionCode 11`, `versionName 1.1.9`
 
 ## Project Structure
 - `ui/`: Contains Compose screens and components (Scanner, Generator, History, Settings).

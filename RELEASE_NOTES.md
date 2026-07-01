@@ -1,6 +1,6 @@
 # QR & Barcode Scanner - Release Notes
 
-## [Unreleased]
+## [1.1.9] - 2026-07-01
 ### Added
 - **Required GitHub Updates:** New GitHub releases with APK assets are detected automatically, show localized changelog details, and block older app versions until the update flow is started.
 
