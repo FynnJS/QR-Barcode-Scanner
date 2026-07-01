@@ -85,4 +85,15 @@
     <string name="english">English</string>
     <string name="german">German</string>
     <string name="version">Version</string>
+    <string name="update">Update</string>
+    <string name="dismiss">Dismiss</string>
+    <string name="update_available_version">New version available: v%1$s</string>
+    <string name="update_required_title">Update required</string>
+    <string name="update_required_message">Version v%1$s is available. Please update to continue using the app.</string>
+    <string name="changelog">What is new</string>
+    <string name="download_and_install">Download and install</string>
+    <string name="downloading_update">Downloading...</string>
+    <string name="update_download_failed">Update download failed. Please try again.</string>
+    <string name="update_install_failed">Update installation could not be started.</string>
+    <string name="update_install_permission_required">Allow app installs from this source, then return and tap update again.</string>
 </resources>

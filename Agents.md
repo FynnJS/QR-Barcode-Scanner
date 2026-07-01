@@ -65,6 +65,7 @@ The **QR & Barcode Scanner** is a modern Android application for scanning, gener
 11. **UI Quality:** UI changes must remain visually consistent with Material 3, responsive across screen sizes, accessible, and safe around system bars.
 12. **Scanner Stability:** Any CameraX, ML Kit, or navigation change must be checked for lifecycle regressions, especially when switching between scanner, history, generator, and settings.
 13. **Update Flow:** Update checks compare app versions against GitHub releases. Preserve semantic version handling and avoid changes that can trigger repeated update prompts for the same or older versions.
+    When GitHub reports a newer release with an APK asset, the app shows a non-dismissable required-update dialog. The old version remains blocked until the user starts the update flow. Release notes can be localized by adding clear German/English sections to the GitHub release body, for example `## Deutsch` and `## English`; otherwise the full release body is used as fallback.
 14. **Localization:** User-facing strings should remain localization-friendly. When adding visible text, check existing string resource patterns before hardcoding.
 15. **Verification Notes:** When finalizing work, report what was changed, what build/test command was run, and whether commit/push succeeded.
 

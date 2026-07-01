@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gamingfynn.qrbarcodescanner.data.datastore.SettingsDataStore
 import com.gamingfynn.qrbarcodescanner.util.UpdateInfo
+import com.gamingfynn.qrbarcodescanner.util.UpdateInstallResult
 import com.gamingfynn.qrbarcodescanner.util.UpdateManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.*
@@ -13,7 +14,8 @@ import javax.inject.Inject
 data class MainUiState(
     val updateInfo: UpdateInfo? = null,
     val showBanner: Boolean = false,
-    val isDownloading: Boolean = false
+    val isDownloading: Boolean = false,
+    val updateError: UpdateInstallResult? = null
 )
 
 @HiltViewModel
@@ -58,9 +60,20 @@ class MainViewModel @Inject constructor(
         val info = _uiState.value.updateInfo ?: return
         if (_uiState.value.isDownloading) return
         viewModelScope.launch {
-            _uiState.update { it.copy(isDownloading = true) }
-            updateManager.downloadAndInstallApk(info.downloadUrl)
-            _uiState.update { it.copy(isDownloading = false) }
+            _uiState.update { it.copy(isDownloading = true, updateError = null) }
+            val result = updateManager.downloadAndInstallApk(info.downloadUrl)
+            _uiState.update {
+                it.copy(
+                    isDownloading = false,
+                    updateError = result.takeUnless { installResult ->
+                        installResult is UpdateInstallResult.InstallerStarted
+                    }
+                )
+            }
         }
+    }
+
+    fun clearUpdateError() {
+        _uiState.update { it.copy(updateError = null) }
     }
 }

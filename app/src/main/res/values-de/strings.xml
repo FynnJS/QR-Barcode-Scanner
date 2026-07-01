@@ -85,4 +85,15 @@
     <string name="english">Englisch</string>
     <string name="german">Deutsch</string>
     <string name="version">Version</string>
+    <string name="update">Update</string>
+    <string name="dismiss">Ausblenden</string>
+    <string name="update_available_version">Neue Version verf&#252;gbar: v%1$s</string>
+    <string name="update_required_title">Update erforderlich</string>
+    <string name="update_required_message">Version v%1$s ist verf&#252;gbar. Bitte aktualisiere die App, um sie weiter zu nutzen.</string>
+    <string name="changelog">Das ist neu</string>
+    <string name="download_and_install">Herunterladen und installieren</string>
+    <string name="downloading_update">Wird heruntergeladen...</string>
+    <string name="update_download_failed">Das Update konnte nicht heruntergeladen werden. Bitte versuche es erneut.</string>
+    <string name="update_install_failed">Die Update-Installation konnte nicht gestartet werden.</string>
+    <string name="update_install_permission_required">Erlaube Installationen aus dieser Quelle, kehre zur&#252;ck und tippe erneut auf Update.</string>
 </resources>

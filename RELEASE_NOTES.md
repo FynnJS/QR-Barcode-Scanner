@@ -1,6 +1,9 @@
 # QR & Barcode Scanner - Release Notes
 
 ## [Unreleased]
+### Added
+- **Required GitHub Updates:** New GitHub releases with APK assets are detected automatically, show localized changelog details, and block older app versions until the update flow is started.
+
 ### Fixed
 - **Scanner Responsiveness:** Prevented short app freezes when a QR code or barcode is detected by moving live scan callbacks and follow-up work away from the UI thread.
 

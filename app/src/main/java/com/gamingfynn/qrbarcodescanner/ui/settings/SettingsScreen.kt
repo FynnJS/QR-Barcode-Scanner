@@ -17,6 +17,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.gamingfynn.qrbarcodescanner.BuildConfig
 import com.gamingfynn.qrbarcodescanner.MainViewModel
 import com.gamingfynn.qrbarcodescanner.R
 
@@ -28,6 +29,7 @@ fun SettingsScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val mainUiState by mainViewModel.uiState.collectAsState()
+    val languageCode = uiState.appLanguage
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -60,14 +62,15 @@ fun SettingsScreen(
                             Icon(Icons.Default.SystemUpdate, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                             Spacer(Modifier.width(12.dp))
                             Text(
-                                "Update verfügbar: v${info.versionName}",
+                                stringResource(R.string.update_available_version, info.versionName),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
                         }
                         Spacer(Modifier.height(8.dp))
-                        info.releaseNotes?.let {
-                            Text(it, style = MaterialTheme.typography.bodySmall, maxLines = 3)
+                        val releaseNotes = info.localizedReleaseNotes(languageCode)
+                        if (releaseNotes.isNotBlank()) {
+                            Text(releaseNotes, style = MaterialTheme.typography.bodySmall, maxLines = 6)
                             Spacer(Modifier.height(12.dp))
                         }
                         Button(
@@ -80,7 +83,7 @@ fun SettingsScreen(
                             } else {
                                 Icon(Icons.Default.Download, contentDescription = null)
                                 Spacer(Modifier.width(8.dp))
-                                Text("Jetzt aktualisieren")
+                                Text(stringResource(R.string.download_and_install))
                             }
                         }
                     }
@@ -268,7 +271,7 @@ fun SettingsScreen(
                     Icon(Icons.Default.Info, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     Spacer(Modifier.width(12.dp))
                     Text(
-                        text = "${stringResource(R.string.version)}: 1.1.8",
+                        text = "${stringResource(R.string.version)}: ${BuildConfig.VERSION_NAME}",
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Medium
                     )

@@ -3,6 +3,8 @@ package com.gamingfynn.qrbarcodescanner.util
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import androidx.core.content.FileProvider
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -17,12 +19,31 @@ import javax.inject.Singleton
 data class UpdateInfo(
     val versionName: String,
     val downloadUrl: String,
-    val releaseNotes: String? = null
-)
+    val releaseNotes: String = "",
+    val releaseNotesDe: String? = null,
+    val releaseNotesEn: String? = null
+) {
+    fun localizedReleaseNotes(languageCode: String): String {
+        val localized = if (languageCode.equals("de", ignoreCase = true)) {
+            releaseNotesDe
+        } else {
+            releaseNotesEn
+        }
+        return localized?.takeIf { it.isNotBlank() } ?: releaseNotes
+    }
+}
+
+sealed class UpdateInstallResult {
+    data object InstallerStarted : UpdateInstallResult()
+    data object InstallPermissionRequired : UpdateInstallResult()
+    data object DownloadFailed : UpdateInstallResult()
+    data object NoApkBody : UpdateInstallResult()
+    data class Failed(val message: String?) : UpdateInstallResult()
+}
 
 @Singleton
 class UpdateManager @Inject constructor(
-    @ApplicationContext private val context: Context
+    @param:ApplicationContext private val context: Context
 ) {
     private val client = OkHttpClient()
     private val GITHUB_OWNER = "FynnJS"
@@ -34,6 +55,8 @@ class UpdateManager @Inject constructor(
                 val url = "https://api.github.com/repos/$GITHUB_OWNER/$GITHUB_REPO/releases/latest"
                 val request = Request.Builder().url(url).build()
                 val response = client.newCall(request).execute()
+                if (!response.isSuccessful) return@withContext null
+
                 val responseBody = response.body?.string() ?: return@withContext null
                 val json = JSONObject(responseBody)
                 
@@ -54,10 +77,14 @@ class UpdateManager @Inject constructor(
                 }
                 
                 if (downloadUrl != null) {
+                    val releaseNotes = json.optString("body", "")
+                    val localizedNotes = parseLocalizedReleaseNotes(releaseNotes)
                     UpdateInfo(
                         versionName = latestVersion,
                         downloadUrl = downloadUrl,
-                        releaseNotes = json.optString("body", "")
+                        releaseNotes = releaseNotes,
+                        releaseNotesDe = localizedNotes["de"],
+                        releaseNotesEn = localizedNotes["en"]
                     )
                 } else null
             } catch (e: Exception) {
@@ -67,12 +94,21 @@ class UpdateManager @Inject constructor(
         }
     }
 
-    suspend fun downloadAndInstallApk(url: String) {
-        withContext(Dispatchers.IO) {
+    suspend fun downloadAndInstallApk(url: String): UpdateInstallResult {
+        return withContext(Dispatchers.IO) {
             try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                    !context.packageManager.canRequestPackageInstalls()
+                ) {
+                    openInstallPermissionSettings()
+                    return@withContext UpdateInstallResult.InstallPermissionRequired
+                }
+
                 val request = Request.Builder().url(url).build()
                 client.newCall(request).execute().use { response ->
-                    val body = response.body ?: return@use
+                    if (!response.isSuccessful) return@withContext UpdateInstallResult.DownloadFailed
+
+                    val body = response.body ?: return@withContext UpdateInstallResult.NoApkBody
                     
                     val file = File(context.cacheDir, "update.apk")
                     file.outputStream().use { output ->
@@ -82,9 +118,11 @@ class UpdateManager @Inject constructor(
                     }
                     
                     installApk(file)
+                    UpdateInstallResult.InstallerStarted
                 }
             } catch (e: Exception) {
                 e.printStackTrace()
+                UpdateInstallResult.Failed(e.message)
             }
         }
     }
@@ -106,6 +144,16 @@ class UpdateManager @Inject constructor(
         }
     }
 
+    private fun openInstallPermissionSettings() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val intent = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES).apply {
+                data = Uri.parse("package:${context.packageName}")
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+        }
+    }
+
     private fun isNewerVersion(current: String, latest: String): Boolean {
         val currentParts = current.split(".").mapNotNull { it.toIntOrNull() }
         val latestParts = latest.split(".").mapNotNull { it.toIntOrNull() }
@@ -118,5 +166,40 @@ class UpdateManager @Inject constructor(
             if (late < curr) return false
         }
         return false
+    }
+
+    private fun parseLocalizedReleaseNotes(body: String): Map<String, String> {
+        if (body.isBlank()) return emptyMap()
+
+        val lines = body.lines()
+        val sections = linkedMapOf<String, MutableList<String>>()
+        var currentLanguage: String? = null
+
+        for (line in lines) {
+            val normalized = line
+                .trim()
+                .trimStart('#')
+                .trim()
+                .lowercase()
+
+            val detectedLanguage = when {
+                normalized in setOf("de", "deutsch", "german", "changelog de", "anderungen", "aenderungen") -> "de"
+                normalized in setOf("en", "english", "englisch", "changelog en", "changes") -> "en"
+                normalized.startsWith("[de]") || normalized.startsWith("de:") -> "de"
+                normalized.startsWith("[en]") || normalized.startsWith("en:") -> "en"
+                else -> null
+            }
+
+            if (detectedLanguage != null) {
+                currentLanguage = detectedLanguage
+                sections.getOrPut(detectedLanguage) { mutableListOf() }
+            } else if (currentLanguage != null) {
+                sections.getOrPut(currentLanguage) { mutableListOf() }.add(line)
+            }
+        }
+
+        return sections
+            .mapValues { (_, value) -> value.joinToString("\n").trim() }
+            .filterValues { it.isNotBlank() }
     }
 }
