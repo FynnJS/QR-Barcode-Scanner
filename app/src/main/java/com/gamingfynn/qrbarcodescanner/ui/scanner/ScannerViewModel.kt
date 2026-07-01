@@ -21,9 +21,17 @@ import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.common.InputImage
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.flow.*
-import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 data class ScannerUiState(
     val lastScanResult: ScanResult? = null,
@@ -36,11 +44,18 @@ data class ScannerUiState(
     val errorMessage: String? = null
 )
 
+private data class ScanSettings(
+    val hapticFeedback: Boolean = true,
+    val soundFeedback: Boolean = true,
+    val scanCooldown: Long = 200L,
+    val duplicateWindow: Long = 2_500L
+)
+
 @HiltViewModel
 class ScannerViewModel @Inject constructor(
     private val scanDao: ScanDao,
     private val settingsDataStore: SettingsDataStore,
-    @ApplicationContext private val appContext: Context
+    @param:ApplicationContext private val appContext: Context
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ScannerUiState())
@@ -49,7 +64,8 @@ class ScannerViewModel @Inject constructor(
     private var lastScanTime = 0L
     private var lastAcceptedValue: String? = null
     private var lastAcceptedTime = 0L
-    private var isProcessing = false
+    private val isProcessing = AtomicBoolean(false)
+    private val scanSettings = MutableStateFlow(ScanSettings())
 
     private val barcodeScanner = BarcodeScanning.getClient(
         BarcodeScannerOptions.Builder()
@@ -68,51 +84,87 @@ class ScannerViewModel @Inject constructor(
                 _uiState.update { it.copy(isPrivateMode = privateMode) }
             }
         }
+        viewModelScope.launch {
+            combine(
+                settingsDataStore.hapticFeedbackFlow,
+                settingsDataStore.soundFeedbackFlow,
+                settingsDataStore.scanCooldownFlow,
+                settingsDataStore.duplicateWindowFlow
+            ) { haptic, sound, cooldown, duplicateWindow ->
+                ScanSettings(
+                    hapticFeedback = haptic,
+                    soundFeedback = sound,
+                    scanCooldown = cooldown,
+                    duplicateWindow = duplicateWindow
+                )
+            }.collect { settings ->
+                scanSettings.value = settings
+            }
+        }
     }
 
     fun onBarcodeScanned(rawValue: String, type: String) {
-        if (isProcessing) return
-        
-        viewModelScope.launch {
-            val cooldown = settingsDataStore.scanCooldownFlow.first()
-            val duplicateWindow = settingsDataStore.duplicateWindowFlow.first()
-            val currentTime = System.currentTimeMillis()
-            
-            if (currentTime - lastScanTime < cooldown) return@launch
-            if (rawValue == lastAcceptedValue && currentTime - lastAcceptedTime < duplicateWindow) return@launch
-            
-            isProcessing = true
-            lastScanTime = currentTime
-            lastAcceptedValue = rawValue
-            lastAcceptedTime = currentTime
-            
-            val (content, category) = ContentParser.parse(rawValue)
-            val result = ScanResult(
-                rawValue = rawValue,
-                type = readableBarcodeType(type),
-                content = content,
-                category = category
-            )
+        val currentTime = System.currentTimeMillis()
+        val currentSettings = scanSettings.value
 
-            playFeedback()
-            
-            if (_uiState.value.isBatchMode) {
-                // In Batch Mode, we don't show the sheet, just save and update count
-                _uiState.update { it.copy(batchScanCount = it.batchScanCount + 1) }
-                isProcessing = false // Allow next scan immediately (or after cooldown)
-            } else {
-                _uiState.update { it.copy(lastScanResult = result) }
-            }
-            
-            if (!_uiState.value.isPrivateMode) {
-                scanDao.insertScan(
-                    ScanEntity(
-                        rawValue = rawValue,
-                        type = result.type,
-                        timestamp = result.timestamp,
-                        category = category.name
-                    )
+        if (currentTime - lastScanTime < currentSettings.scanCooldown) return
+        if (rawValue == lastAcceptedValue && currentTime - lastAcceptedTime < currentSettings.duplicateWindow) return
+        if (!isProcessing.compareAndSet(false, true)) return
+
+        viewModelScope.launch {
+            var keepProcessingUntilDismissed = false
+
+            try {
+                val acceptedTime = System.currentTimeMillis()
+                val acceptedSettings = scanSettings.value
+
+                if (acceptedTime - lastScanTime < acceptedSettings.scanCooldown ||
+                    rawValue == lastAcceptedValue && acceptedTime - lastAcceptedTime < acceptedSettings.duplicateWindow
+                ) {
+                    return@launch
+                }
+
+                lastScanTime = acceptedTime
+                lastAcceptedValue = rawValue
+                lastAcceptedTime = acceptedTime
+
+                val (content, category) = withContext(Dispatchers.Default) {
+                    ContentParser.parse(rawValue)
+                }
+                val result = ScanResult(
+                    rawValue = rawValue,
+                    type = readableBarcodeType(type),
+                    content = content,
+                    category = category
                 )
+
+                viewModelScope.launch(Dispatchers.Default) {
+                    playFeedback(acceptedSettings)
+                }
+
+                if (!_uiState.value.isPrivateMode) {
+                    withContext(Dispatchers.IO) {
+                        scanDao.insertScan(
+                            ScanEntity(
+                                rawValue = rawValue,
+                                type = result.type,
+                                timestamp = result.timestamp,
+                                category = category.name
+                            )
+                        )
+                    }
+                }
+
+                if (_uiState.value.isBatchMode) {
+                    _uiState.update { it.copy(batchScanCount = it.batchScanCount + 1) }
+                } else {
+                    keepProcessingUntilDismissed = true
+                    _uiState.update { it.copy(lastScanResult = result) }
+                }
+            } finally {
+                if (!keepProcessingUntilDismissed) {
+                    isProcessing.set(false)
+                }
             }
         }
     }
@@ -145,7 +197,7 @@ class ScannerViewModel @Inject constructor(
 
     fun onDismissBottomSheet() {
         _uiState.update { it.copy(lastScanResult = null) }
-        isProcessing = false
+        isProcessing.set(false)
     }
 
     fun toggleTorch() {
@@ -170,8 +222,8 @@ class ScannerViewModel @Inject constructor(
         _uiState.update { it.copy(zoomRatio = ratio) }
     }
 
-    private suspend fun playFeedback() {
-        if (settingsDataStore.hapticFeedbackFlow.first()) {
+    private fun playFeedback(settings: ScanSettings) {
+        if (settings.hapticFeedback) {
             val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 appContext.getSystemService(VibratorManager::class.java).defaultVibrator
             } else {
@@ -185,10 +237,13 @@ class ScannerViewModel @Inject constructor(
                 vibrator?.vibrate(45L)
             }
         }
-        if (settingsDataStore.soundFeedbackFlow.first()) {
+        if (settings.soundFeedback) {
             ToneGenerator(AudioManager.STREAM_NOTIFICATION, 40).apply {
-                startTone(ToneGenerator.TONE_PROP_BEEP, 80)
-                release()
+                try {
+                    startTone(ToneGenerator.TONE_PROP_BEEP, 80)
+                } finally {
+                    release()
+                }
             }
         }
     }

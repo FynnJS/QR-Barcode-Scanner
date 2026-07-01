@@ -1,5 +1,9 @@
 # QR & Barcode Scanner - Release Notes
 
+## [Unreleased]
+### Fixed
+- **Scanner Responsiveness:** Prevented short app freezes when a QR code or barcode is detected by moving live scan callbacks and follow-up work away from the UI thread.
+
 ## [1.1.8] - 2026-05-18
 ### Added
 - **Private Mode:** Scan codes without saving them to history.

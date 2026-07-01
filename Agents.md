@@ -91,5 +91,6 @@ The **QR & Barcode Scanner** is a modern Android application for scanning, gener
 - FileProvider authorities must stay aligned with the application ID for APK installation and export/share flows.
 - Backup/restore and CSV export need robust URI and permission handling across Android versions.
 - Duplicate scan protection and private mode affect whether scans are saved. New scan flows must preserve both behaviors.
+- Live scan callbacks must not run heavy work on the main thread. Keep ML Kit result listeners on the camera analyzer executor, gate accepted scans atomically, cache scanner settings from DataStore, and move feedback/database work off the UI thread.
 - Generated QR export/share flows should keep working without requiring broad storage permissions.
 - Existing users may already have older Room schemas. Database changes need migration coverage.

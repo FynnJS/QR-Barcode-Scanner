@@ -20,6 +20,7 @@ import com.google.mlkit.vision.barcode.BarcodeScannerOptions
 import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.common.InputImage
+import java.util.concurrent.Executor
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -96,7 +97,12 @@ fun CameraPreview(
                     if (isDisposed.get()) {
                         imageProxy.close()
                     } else {
-                        processImageProxy(barcodeScanner, imageProxy, currentOnBarcodeScanned)
+                        processImageProxy(
+                            barcodeScanner = barcodeScanner,
+                            imageProxy = imageProxy,
+                            callbackExecutor = cameraExecutor,
+                            onBarcodeScanned = currentOnBarcodeScanned,
+                        )
                     }
                 }
 
@@ -178,6 +184,7 @@ fun CameraPreview(
 private fun processImageProxy(
     barcodeScanner: com.google.mlkit.vision.barcode.BarcodeScanner,
     imageProxy: ImageProxy,
+    callbackExecutor: Executor,
     onBarcodeScanned: (String, String) -> Unit
 ) {
     val mediaImage = imageProxy.image
@@ -185,17 +192,16 @@ private fun processImageProxy(
         try {
             val image = InputImage.fromMediaImage(mediaImage, imageProxy.imageInfo.rotationDegrees)
             barcodeScanner.process(image)
-                .addOnSuccessListener { barcodes ->
-                    for (barcode in barcodes) {
-                        barcode.rawValue?.let { value ->
-                            onBarcodeScanned(value, barcode.format.toString())
-                        }
+                .addOnSuccessListener(callbackExecutor) { barcodes ->
+                    val barcode = barcodes.firstOrNull { it.rawValue != null }
+                    barcode?.rawValue?.let { value ->
+                        onBarcodeScanned(value, barcode.format.toString())
                     }
                 }
-                .addOnFailureListener {
+                .addOnFailureListener(callbackExecutor) {
                     Log.e("CameraPreview", "Barcode scanning failed", it)
                 }
-                .addOnCompleteListener {
+                .addOnCompleteListener(callbackExecutor) {
                     imageProxy.close()
                 }
         } catch (e: Exception) {
