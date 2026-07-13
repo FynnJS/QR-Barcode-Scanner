@@ -29,17 +29,17 @@ data class GeneratorUiState(
     val emailBody: String = "",
     val phoneNumber: String = "",
     val selectedType: QrTypeEnum = QrTypeEnum.TEXT,
+    val size: Int = 768,
     val qrBitmap: Bitmap? = null,
     val foregroundColor: Int = Color.BLACK,
     val backgroundColor: Int = Color.WHITE,
     val isDots: Boolean = false,
     val errorCorrectionLevel: ErrorCorrectionLevel = ErrorCorrectionLevel.M,
-    val size: Int = 512,
     val isGenerating: Boolean = false
 )
 
 enum class QrTypeEnum {
-    TEXT, WIFI, URL, CONTACT, EMAIL, PHONE
+    TEXT, URL, WIFI, CONTACT, EMAIL, PHONE
 }
 
 @HiltViewModel
@@ -81,6 +81,10 @@ class GeneratorViewModel @Inject constructor() : ViewModel() {
         _uiState.update { it.copy(wifiPassword = password) }
     }
 
+    fun onWifiEncryptionChanged(encryption: String) {
+        _uiState.update { it.copy(wifiEncryption = encryption) }
+    }
+
     fun onContactFirstNameChanged(name: String) {
         _uiState.update { it.copy(contactFirstName = name) }
     }
@@ -115,6 +119,10 @@ class GeneratorViewModel @Inject constructor() : ViewModel() {
 
     fun onPhoneNumberChanged(phone: String) {
         _uiState.update { it.copy(phoneNumber = phone) }
+    }
+
+    fun onSizeChanged(size: Int) {
+        _uiState.update { it.copy(size = size) }
     }
 
     fun onTypeChanged(type: QrTypeEnum) {

@@ -45,7 +45,7 @@ object QrBitmapGenerator {
         return try {
             val hints = EnumMap<EncodeHintType, Any>(EncodeHintType::class.java)
             hints[EncodeHintType.CHARACTER_SET] = "UTF-8"
-            hints[EncodeHintType.MARGIN] = 1
+            hints[EncodeHintType.MARGIN] = 4
             hints[EncodeHintType.ERROR_CORRECTION] = errorCorrectionLevel
 
             val writer = QRCodeWriter()
