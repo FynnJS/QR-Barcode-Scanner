@@ -6,10 +6,12 @@ import com.gamingfynn.qrbarcodescanner.data.repository.ScanHistoryRepository
 import com.gamingfynn.qrbarcodescanner.domain.model.ScanCategory
 import com.gamingfynn.qrbarcodescanner.domain.model.ScanResult
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 data class HistoryUiState(
@@ -81,22 +83,24 @@ class HistoryViewModel @Inject constructor(
     }
 
     val uiState: StateFlow<HistoryUiState> = combine(scansFlow, filtersFlow) { scans, filters ->
-        val cutoff = cutoffFor(filters.dateFilter)
-        val filteredScans = scans.filter { scan ->
-            (filters.category == null || scan.category == filters.category) &&
-            (cutoff == null || scan.timestamp >= cutoff) &&
-            (!filters.onlyFavorites || scan.isFavorite)
-        }.sortedWith(comparatorFor(filters.sortMode))
-        HistoryUiState(
-            scans = filteredScans,
-            searchQuery = _searchQuery.value,
-            selectedCategory = filters.category,
-            selectedDateFilter = filters.dateFilter,
-            sortMode = filters.sortMode,
-            showOnlyFavorites = filters.onlyFavorites,
-            selectedIds = filters.selectedIds,
-            isSelectionMode = filters.isSelectionMode
-        )
+        withContext(Dispatchers.Default) {
+            val cutoff = cutoffFor(filters.dateFilter)
+            val filteredScans = scans.filter { scan ->
+                (filters.category == null || scan.category == filters.category) &&
+                        (cutoff == null || scan.timestamp >= cutoff) &&
+                        (!filters.onlyFavorites || scan.isFavorite)
+            }.sortedWith(comparatorFor(filters.sortMode))
+            HistoryUiState(
+                scans = filteredScans,
+                searchQuery = _searchQuery.value,
+                selectedCategory = filters.category,
+                selectedDateFilter = filters.dateFilter,
+                sortMode = filters.sortMode,
+                showOnlyFavorites = filters.onlyFavorites,
+                selectedIds = filters.selectedIds,
+                isSelectionMode = filters.isSelectionMode
+            )
+        }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), HistoryUiState())
 
     fun onSearchQueryChanged(query: String) {

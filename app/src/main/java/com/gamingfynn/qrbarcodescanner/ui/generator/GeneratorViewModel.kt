@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.gamingfynn.qrbarcodescanner.util.QrBitmapGenerator
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -51,8 +52,21 @@ class GeneratorViewModel @Inject constructor() : ViewModel() {
     init {
         @OptIn(FlowPreview::class)
         _uiState
-            .debounce(300L)
-            .onEach { state ->
+            .map { state ->
+                // generationKey includes all parameters that affect the QR code
+                listOf(
+                    state.inputText, state.wifiSsid, state.wifiPassword, state.wifiEncryption,
+                    state.contactFirstName, state.contactLastName, state.contactPhone,
+                    state.contactEmail, state.contactOrg, state.emailRecipient,
+                    state.emailSubject, state.emailBody, state.phoneNumber,
+                    state.selectedType, state.size, state.foregroundColor,
+                    state.backgroundColor, state.isDots, state.errorCorrectionLevel
+                )
+            }
+            .distinctUntilChanged()
+            .debounce(400L)
+            .onEach { 
+                val state = _uiState.value
                 val hasContent = when (state.selectedType) {
                     QrTypeEnum.TEXT, QrTypeEnum.URL -> state.inputText.isNotBlank()
                     QrTypeEnum.WIFI -> state.wifiSsid.isNotBlank()
@@ -142,7 +156,7 @@ class GeneratorViewModel @Inject constructor() : ViewModel() {
     }
 
     private fun generateQr(state: GeneratorUiState) {
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.Default) {
             val qrType = when (state.selectedType) {
                 QrTypeEnum.TEXT -> QrType.Text(state.inputText)
                 QrTypeEnum.URL -> QrType.Url(state.inputText)
