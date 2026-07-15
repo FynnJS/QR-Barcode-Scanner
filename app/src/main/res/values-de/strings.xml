@@ -2,7 +2,7 @@
     <string name="app_name">QR &amp; Barcode Scanner</string>
     <string name="scanner">Scanner</string>
     <string name="history">Verlauf</string>
-    <string name="generator">Erstellen</string>
+    <string name="generator">QR erstellen</string>
     <string name="settings">Einstellungen</string>
 
     <string name="scan_result">Ergebnis</string>
