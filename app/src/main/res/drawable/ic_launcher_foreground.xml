@@ -1,3 +1,10 @@
-<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
-    android:src="@drawable/ic_launcher_logo"
-    android:gravity="center" />
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M24,24h20v20h-20zM28,28v12h12v-12zM32,32h4v4h-4zM64,24h20v20h-20zM68,28v12h12v-12zM72,32h4v4h-4zM24,64h20v20h-20zM28,68v12h12v-12zM32,72h4v4h-4zM64,64h8v8h-8zM76,64h8v8h-8zM64,76h8v8h-8zM76,76h8v8h-8zM52,24h8v8h-8zM52,40h8v8h-8zM52,56h8v8h-8zM52,72h8v8h-8zM24,52h8v8h-8zM40,52h8v8h-8zM64,52h8v8h-8zM80,52h8v8h-8z" />
+</vector>

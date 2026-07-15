@@ -1,6 +1,5 @@
 package com.gamingfynn.qrbarcodescanner.ui.generator
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -32,7 +31,7 @@ import com.gamingfynn.qrbarcodescanner.util.QrImageExporter
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun GeneratorScreen(
     viewModel: GeneratorViewModel = hiltViewModel()
@@ -90,36 +89,49 @@ fun GeneratorScreen(
                         modifier = Modifier.padding(bottom = 12.dp)
                     )
                     
-                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
                         val types = QrTypeEnum.entries
                         val icons = listOf(
-                            Icons.Default.TextFields, 
-                            Icons.Default.Language, 
+                            Icons.Default.TextFields,
+                            Icons.Default.Language,
                             Icons.Default.Wifi,
                             Icons.Default.ContactPage,
                             Icons.Default.Email,
                             Icons.Default.Phone
                         )
                         val labels = listOf(
-                            R.string.text, 
-                            R.string.url, 
+                            R.string.text,
+                            R.string.url,
                             R.string.wifi,
                             R.string.contact,
                             R.string.email,
                             R.string.phone
                         )
-                        
+
                         types.forEachIndexed { index, type ->
-                            SegmentedButton(
+                            FilterChip(
                                 selected = uiState.selectedType == type,
                                 onClick = { viewModel.onTypeChanged(type) },
-                                shape = SegmentedButtonDefaults.itemShape(index = index, count = types.size),
-                                icon = { Icon(icons[index], contentDescription = null, modifier = Modifier.size(18.dp)) }
-                            ) {
-                                // For many items, maybe just icons if screen is small, 
-                                // but for now let's try to keep labels
-                                Text(stringResource(labels[index]), maxLines = 1)
-                            }
+                                label = {
+                                    Text(
+                                        text = stringResource(labels[index]),
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = icons[index],
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                },
+                                shape = MaterialTheme.shapes.large
+                            )
                         }
                     }
 
@@ -433,9 +445,9 @@ fun GeneratorScreen(
                     
                     Spacer(modifier = Modifier.height(24.dp))
                     
-                    Row(
+                    Column(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Button(
                             onClick = {
@@ -446,7 +458,7 @@ fun GeneratorScreen(
                                     )
                                 }
                             },
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.fillMaxWidth(),
                             shape = MaterialTheme.shapes.medium
                         ) {
                             Icon(Icons.Default.Download, contentDescription = null)
@@ -455,7 +467,7 @@ fun GeneratorScreen(
                         }
                         OutlinedButton(
                             onClick = { QrImageExporter.share(context, bitmap) },
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.fillMaxWidth(),
                             shape = MaterialTheme.shapes.medium
                         ) {
                             Icon(Icons.Default.Share, contentDescription = null)
