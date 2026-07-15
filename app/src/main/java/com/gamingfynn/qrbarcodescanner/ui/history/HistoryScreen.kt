@@ -42,6 +42,32 @@ fun HistoryScreen(
     var showStats by remember { mutableStateOf(false) }
     var editingScan by remember { mutableStateOf<ScanResult?>(null) }
     var detailScan by remember { mutableStateOf<ScanResult?>(null) }
+    var showDeleteConfirmation by remember { mutableStateOf(false) }
+    var isDeleteAll by remember { mutableStateOf(true) }
+
+    if (showDeleteConfirmation) {
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirmation = false },
+            title = { Text(stringResource(if (isDeleteAll) R.string.delete_all else R.string.delete)) },
+            text = { Text(stringResource(if (isDeleteAll) R.string.delete_confirm else R.string.delete_selected_confirm)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        if (isDeleteAll) viewModel.clearHistory() else viewModel.deleteSelected()
+                        showDeleteConfirmation = false
+                    },
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                ) {
+                    Text(stringResource(R.string.delete))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteConfirmation = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            }
+        )
+    }
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -77,7 +103,10 @@ fun HistoryScreen(
                         IconButton(onClick = viewModel::favoriteSelected) {
                             Icon(Icons.Default.Star, contentDescription = "Favorite Selected")
                         }
-                        IconButton(onClick = viewModel::deleteSelected) {
+                        IconButton(onClick = {
+                            isDeleteAll = false
+                            showDeleteConfirmation = true
+                        }) {
                             Icon(Icons.Default.Delete, contentDescription = "Delete Selected", tint = MaterialTheme.colorScheme.error)
                         }
                     }
@@ -102,7 +131,10 @@ fun HistoryScreen(
                         IconButton(onClick = { ExportManager.exportToCsv(context, uiState.scans) }) {
                             Icon(Icons.Default.Share, contentDescription = "Export")
                         }
-                        IconButton(onClick = viewModel::clearHistory) {
+                        IconButton(onClick = {
+                            isDeleteAll = true
+                            showDeleteConfirmation = true
+                        }) {
                             Icon(Icons.Default.DeleteSweep, contentDescription = "Clear History")
                         }
                     }
