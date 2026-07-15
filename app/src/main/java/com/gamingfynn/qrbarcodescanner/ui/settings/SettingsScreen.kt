@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.*
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -91,19 +92,29 @@ fun SettingsScreen(
             }
 
             SettingsSection(title = stringResource(R.string.dark_mode), icon = Icons.Default.BrightnessMedium) {
-                Column(modifier = Modifier.padding(top = 8.dp)) {
-                    val modes = listOf("system", "light", "dark")
-                    val labels = listOf(R.string.system_default, R.string.light, R.string.dark)
-                    
-                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                        labels.forEachIndexed { index, labelRes ->
-                            SegmentedButton(
-                                selected = uiState.darkMode == modes[index],
-                                onClick = { viewModel.setDarkMode(modes[index]) },
-                                shape = SegmentedButtonDefaults.itemShape(index = index, count = labels.size)
-                            ) {
-                                Text(stringResource(labelRes))
-                            }
+                Spacer(Modifier.height(8.dp))
+                CompositionLocalProvider(LocalMinimumInteractiveComponentEnforcement provides false) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        val modes = listOf("system", "light", "dark")
+                        val labels = listOf(R.string.system_default, R.string.light, R.string.dark)
+                        val icons = listOf(Icons.Default.BrightnessAuto, Icons.Default.LightMode, Icons.Default.DarkMode)
+
+                        modes.forEachIndexed { index, mode ->
+                            val selected = uiState.darkMode == mode
+                            FilterChip(
+                                selected = selected,
+                                onClick = { viewModel.setDarkMode(mode) },
+                                label = { Text(stringResource(labels[index]), modifier = Modifier.fillMaxWidth()) },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = icons[index],
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = MaterialTheme.shapes.medium
+                            )
                         }
                     }
                 }
@@ -152,36 +163,39 @@ fun SettingsScreen(
             }
 
             SettingsSection(title = "Daten & Backup", icon = Icons.Default.Storage) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    val context = androidx.compose.ui.platform.LocalContext.current
-                    val importLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
-                        contract = androidx.activity.result.contract.ActivityResultContracts.GetContent(),
-                        onResult = { uri ->
-                            uri?.let { viewModel.importBackup(context, it) }
+                Spacer(Modifier.height(8.dp))
+                CompositionLocalProvider(LocalMinimumInteractiveComponentEnforcement provides false) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        val context = androidx.compose.ui.platform.LocalContext.current
+                        val importLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+                            contract = androidx.activity.result.contract.ActivityResultContracts.GetContent(),
+                            onResult = { uri ->
+                                uri?.let { viewModel.importBackup(context, it) }
+                            }
+                        )
+                        
+                        Button(
+                            onClick = { viewModel.exportBackup(context) },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = MaterialTheme.shapes.medium
+                        ) {
+                            Icon(Icons.Default.Upload, contentDescription = null)
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.backup_export))
                         }
-                    )
-                    
-                    Button(
-                        onClick = { viewModel.exportBackup(context) },
-                        modifier = Modifier.weight(1f),
-                        shape = MaterialTheme.shapes.medium
-                    ) {
-                        Icon(Icons.Default.Upload, contentDescription = null)
-                        Spacer(Modifier.width(8.dp))
-                        Text(stringResource(R.string.backup_export))
-                    }
-                    
-                    OutlinedButton(
-                        onClick = { importLauncher.launch("application/json") },
-                        modifier = Modifier.weight(1f),
-                        shape = MaterialTheme.shapes.medium
-                    ) {
-                        Icon(Icons.Default.Download, contentDescription = null)
-                        Spacer(Modifier.width(8.dp))
-                        Text(stringResource(R.string.backup_import))
+                        
+                        OutlinedButton(
+                            onClick = { importLauncher.launch("application/json") },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = MaterialTheme.shapes.medium
+                        ) {
+                            Icon(Icons.Default.Download, contentDescription = null)
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.backup_import))
+                        }
                     }
                 }
             }
@@ -196,7 +210,7 @@ fun SettingsScreen(
                 
                 SettingsSwitchItem(
                     label = stringResource(R.string.sound_feedback),
-                    icon = Icons.Default.VolumeUp,
+                    icon = Icons.AutoMirrored.Filled.VolumeUp,
                     checked = uiState.soundFeedback,
                     onCheckedChange = viewModel::setSoundFeedback
                 )
@@ -344,6 +358,7 @@ fun SettingsSwitchItem(
             Spacer(Modifier.width(12.dp))
             Text(text = label, style = MaterialTheme.typography.bodyLarge)
         }
+        Spacer(Modifier.width(16.dp))
         Switch(
             checked = checked,
             onCheckedChange = onCheckedChange,

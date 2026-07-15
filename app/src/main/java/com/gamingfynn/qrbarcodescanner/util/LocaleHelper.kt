@@ -10,6 +10,6 @@ object LocaleHelper {
     }
 
     fun getLocale(): String {
-        return AppCompatDelegate.getApplicationLocales().toLanguageTags() ?: "en"
+        return AppCompatDelegate.getApplicationLocales().toLanguageTags()
     }
 }
