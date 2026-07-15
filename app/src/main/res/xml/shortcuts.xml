@@ -3,7 +3,7 @@
     <shortcut
         android:shortcutId="scan"
         android:enabled="true"
-        android:icon="@mipmap/ic_launcher"
+        android:icon="@mipmap/logo"
         android:shortcutShortLabel="@string/scanner"
         android:shortcutLongLabel="@string/scanner">
         <intent
@@ -15,7 +15,7 @@
     <shortcut
         android:shortcutId="generate"
         android:enabled="true"
-        android:icon="@mipmap/ic_launcher"
+        android:icon="@mipmap/logo"
         android:shortcutShortLabel="@string/generator"
         android:shortcutLongLabel="@string/generator">
         <intent
