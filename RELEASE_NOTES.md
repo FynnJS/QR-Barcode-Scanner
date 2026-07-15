@@ -1,5 +1,18 @@
 # QR & Barcode Scanner - Release Notes
 
+## [1.2.0] - 2026-07-02
+### Added
+- **Barcode Generation:** Support for creating linear barcodes (CODE_128, CODE_39, EAN_13, EAN_8, UPC_A, ITF, CODABAR).
+- **Advanced Validation:** Real-time input validation for URLs, Emails, Phone numbers, and Barcode formats with helpful error messages.
+- **Improved UI:** 
+    - Reorganized "Create" menu with a segmented toggle between QR and Barcode.
+    - Added meaningful placeholders and examples to all input fields.
+    - Seamless dropdown menus for Barcode formats and WiFi encryption.
+
+### Changed
+- **Header Alignment:** Unified page titles across all screens for a more consistent look.
+- **Form Handling:** Automatic clearing of input fields when switching between categories or types to prevent data contamination.
+
 ## [1.1.9] - 2026-07-01
 ### Added
 - **Required GitHub Updates:** New GitHub releases with APK assets are detected automatically, show localized changelog details, and block older app versions until the update flow is started.
