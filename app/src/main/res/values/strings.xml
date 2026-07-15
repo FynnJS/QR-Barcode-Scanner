@@ -41,11 +41,12 @@
     <string name="type_select">Select type</string>
     <string name="generator_description">Create a QR code for text, URL, WiFi, contacts, email or phone numbers. Pick the type above and enter the required data.</string>
     <string name="field_help_text">Enter the text you want encoded in the QR code.</string>
-    <string name="field_help_url">Enter a web address or hostname. "https://" is added automatically if needed.</string>
-    <string name="field_help_wifi">Enter the WiFi network name exactly as it appears on your router.</string>
-    <string name="field_help_email_recipient">Enter the email address that should receive the message.</string>
-    <string name="field_help_email_body">Add a short message body if you want the email draft to include text.</string>
-    <string name="field_help_phone">Enter the phone number in international format if possible.</string>
+    <string name="field_help_url">Enter a web address (e.g. google.com or https://example.com).</string>
+    <string name="field_help_wifi">Enter the WiFi network name (SSID).</string>
+    <string name="field_help_email_recipient">Enter a valid email address (e.g. name@example.com).</string>
+    <string name="field_help_email_body">Add a short message body (optional).</string>
+    <string name="field_help_phone">Enter the phone number (e.g. +49 123 456789).</string>
+    <string name="field_help_contact_name">Enter the contact\'s name.</string>
     <string name="wifi_encryption_wpa">WPA</string>
     <string name="wifi_encryption_wpa2">WPA2</string>
     <string name="wifi_encryption_wep">WEP</string>
@@ -113,4 +114,8 @@
     <string name="update_download_failed">Update download failed. Please try again.</string>
     <string name="update_install_failed">Update installation could not be started.</string>
     <string name="update_install_permission_required">Allow app installs from this source, then return and tap update again.</string>
+    <string name="error_invalid_url">Invalid URL</string>
+    <string name="error_invalid_phone">Invalid phone number</string>
+    <string name="error_invalid_email">Invalid email address</string>
+    <string name="error_field_required">This field is required</string>
 </resources>

@@ -41,11 +41,12 @@
     <string name="type_select">Typ auswählen</string>
     <string name="generator_description">Erstelle einen QR-Code für Text, URL, WLAN, Kontakte, E-Mail oder Telefonnummern. Wähle oben den Typ aus und gib die benötigten Daten ein.</string>
     <string name="field_help_text">Gib den Text ein, der im QR-Code enthalten sein soll.</string>
-    <string name="field_help_url">Gib eine Webadresse oder Domain ein. "https://" wird automatisch ergänzt, falls nötig.</string>
-    <string name="field_help_wifi">Gib den WLAN-Netzwerknamen genau so ein, wie er auf deinem Router angezeigt wird.</string>
-    <string name="field_help_email_recipient">Gib die E-Mail-Adresse ein, an die die Nachricht gesendet werden soll.</string>
-    <string name="field_help_email_body">Füge einen kurzen Text hinzu, damit der E-Mail-Entwurf einen Inhalt erhält.</string>
-    <string name="field_help_phone">Gib die Telefonnummer möglichst im internationalen Format ein.</string>
+    <string name="field_help_url">Gib eine Webadresse ein (z. B. google.de oder https://example.com).</string>
+    <string name="field_help_wifi">Gib den WLAN-Netzwerknamen (SSID) ein.</string>
+    <string name="field_help_email_recipient">Gib eine gültige E-Mail-Adresse ein (z. B. name@example.com).</string>
+    <string name="field_help_email_body">Füge einen kurzen Text hinzu (optional).</string>
+    <string name="field_help_phone">Gib die Telefonnummer ein (z. B. +49 123 456789).</string>
+    <string name="field_help_contact_name">Gib den Namen des Kontakts ein.</string>
     <string name="wifi_encryption_wpa">WPA</string>
     <string name="wifi_encryption_wpa2">WPA2</string>
     <string name="wifi_encryption_wep">WEP</string>
@@ -113,4 +114,8 @@
     <string name="update_download_failed">Das Update konnte nicht heruntergeladen werden. Bitte versuche es erneut.</string>
     <string name="update_install_failed">Die Update-Installation konnte nicht gestartet werden.</string>
     <string name="update_install_permission_required">Erlaube Installationen aus dieser Quelle, kehre zur&#252;ck und tippe erneut auf Update.</string>
+    <string name="error_invalid_url">Ungültige URL</string>
+    <string name="error_invalid_phone">Ungültige Telefonnummer</string>
+    <string name="error_invalid_email">Ungültige E-Mail-Adresse</string>
+    <string name="error_field_required">Dieses Feld ist erforderlich</string>
 </resources>

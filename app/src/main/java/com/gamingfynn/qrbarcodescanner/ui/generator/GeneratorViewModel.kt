@@ -31,6 +31,7 @@ data class GeneratorUiState(
     val phoneNumber: String = "",
     val selectedType: QrTypeEnum = QrTypeEnum.TEXT,
     val qrBitmap: Bitmap? = null,
+    val errors: Map<String, Int?> = emptyMap(),
     val isGenerating: Boolean = false
 )
 
@@ -43,6 +44,10 @@ class GeneratorViewModel @Inject constructor() : ViewModel() {
 
     private val _uiState = MutableStateFlow(GeneratorUiState())
     val uiState: StateFlow<GeneratorUiState> = _uiState.asStateFlow()
+
+    private val urlRegex = "^(https?://)?([a-zA-Z0-9-]+\\.)+[a-zA-Z]{2,}(/.*)?$".toRegex()
+    private val emailRegex = "^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$".toRegex()
+    private val phoneRegex = "^\\+?[0-9\\s\\-\\(\\)]{6,20}$".toRegex()
 
     init {
         @OptIn(FlowPreview::class)
@@ -60,21 +65,67 @@ class GeneratorViewModel @Inject constructor() : ViewModel() {
             .distinctUntilChanged()
             .debounce(400L)
             .onEach { 
-                val state = _uiState.value
-                val hasContent = when (state.selectedType) {
-                    QrTypeEnum.TEXT, QrTypeEnum.URL -> state.inputText.isNotBlank()
-                    QrTypeEnum.WIFI -> state.wifiSsid.isNotBlank()
-                    QrTypeEnum.CONTACT -> state.contactFirstName.isNotBlank()
-                    QrTypeEnum.EMAIL -> state.emailRecipient.isNotBlank()
-                    QrTypeEnum.PHONE -> state.phoneNumber.isNotBlank()
-                }
-                if (hasContent) {
-                    generateQr(state)
-                } else {
-                    _uiState.update { it.copy(qrBitmap = null) }
-                }
+                validateAndGenerate()
             }
             .launchIn(viewModelScope)
+    }
+
+    private fun validateAndGenerate() {
+        val state = _uiState.value
+        val errors = mutableMapOf<String, Int?>()
+        
+        val hasContent = when (state.selectedType) {
+            QrTypeEnum.TEXT -> state.inputText.isNotBlank()
+            QrTypeEnum.URL -> {
+                if (state.inputText.isBlank()) {
+                    false
+                } else if (!urlRegex.matches(state.inputText)) {
+                    errors["url"] = com.gamingfynn.qrbarcodescanner.R.string.error_invalid_url
+                    false
+                } else true
+            }
+            QrTypeEnum.WIFI -> {
+                if (state.wifiSsid.isBlank()) {
+                    false
+                } else true
+            }
+            QrTypeEnum.CONTACT -> {
+                var valid = state.contactFirstName.isNotBlank()
+                if (state.contactPhone.isNotBlank() && !phoneRegex.matches(state.contactPhone)) {
+                    errors["contactPhone"] = com.gamingfynn.qrbarcodescanner.R.string.error_invalid_phone
+                    valid = false
+                }
+                if (state.contactEmail.isNotBlank() && !emailRegex.matches(state.contactEmail)) {
+                    errors["contactEmail"] = com.gamingfynn.qrbarcodescanner.R.string.error_invalid_email
+                    valid = false
+                }
+                valid
+            }
+            QrTypeEnum.EMAIL -> {
+                if (state.emailRecipient.isBlank()) {
+                    false
+                } else if (!emailRegex.matches(state.emailRecipient)) {
+                    errors["email"] = com.gamingfynn.qrbarcodescanner.R.string.error_invalid_email
+                    false
+                } else true
+            }
+            QrTypeEnum.PHONE -> {
+                if (state.phoneNumber.isBlank()) {
+                    false
+                } else if (!phoneRegex.matches(state.phoneNumber)) {
+                    errors["phone"] = com.gamingfynn.qrbarcodescanner.R.string.error_invalid_phone
+                    false
+                } else true
+            }
+        }
+
+        _uiState.update { it.copy(errors = errors) }
+
+        if (hasContent && errors.isEmpty()) {
+            generateQr(state)
+        } else {
+            _uiState.update { it.copy(qrBitmap = null) }
+        }
     }
 
     fun onTextChanged(text: String) {
@@ -130,7 +181,7 @@ class GeneratorViewModel @Inject constructor() : ViewModel() {
     }
 
     fun onTypeChanged(type: QrTypeEnum) {
-        _uiState.update { it.copy(selectedType = type) }
+        _uiState.update { it.copy(selectedType = type, errors = emptyMap()) }
     }
 
     private fun generateQr(state: GeneratorUiState) {

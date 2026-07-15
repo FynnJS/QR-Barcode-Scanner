@@ -133,6 +133,7 @@ fun GeneratorScreen(
                                 onValueChange = viewModel::onTextChanged,
                                 modifier = Modifier.fillMaxWidth(),
                                 label = { Text(stringResource(R.string.enter_text)) },
+                                placeholder = { Text("Hello World") },
                                 supportingText = { Text(stringResource(R.string.field_help_text)) },
                                 shape = MaterialTheme.shapes.medium
                             )
@@ -144,7 +145,13 @@ fun GeneratorScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 label = { Text(stringResource(R.string.enter_url)) },
                                 placeholder = { Text("example.com") },
-                                supportingText = { Text(stringResource(R.string.field_help_url)) },
+                                isError = uiState.errors["url"] != null,
+                                supportingText = {
+                                    Text(
+                                        text = uiState.errors["url"]?.let { stringResource(it) }
+                                            ?: stringResource(R.string.field_help_url)
+                                    )
+                                },
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                                 shape = MaterialTheme.shapes.medium
                             )
@@ -155,6 +162,7 @@ fun GeneratorScreen(
                                 onValueChange = viewModel::onWifiSsidChanged,
                                 modifier = Modifier.fillMaxWidth(),
                                 label = { Text(stringResource(R.string.wifi_ssid)) },
+                                placeholder = { Text("MyHomeWiFi") },
                                 supportingText = { Text(stringResource(R.string.field_help_wifi)) },
                                 shape = MaterialTheme.shapes.medium
                             )
@@ -164,6 +172,7 @@ fun GeneratorScreen(
                                 onValueChange = viewModel::onWifiPasswordChanged,
                                 modifier = Modifier.fillMaxWidth(),
                                 label = { Text(stringResource(R.string.wifi_password)) },
+                                placeholder = { Text("p4ssw0rd") },
                                 supportingText = { Text(stringResource(R.string.wifi_password)) },
                                 visualTransformation = PasswordVisualTransformation(),
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
@@ -215,6 +224,8 @@ fun GeneratorScreen(
                                 onValueChange = viewModel::onContactFirstNameChanged,
                                 modifier = Modifier.fillMaxWidth(),
                                 label = { Text(stringResource(R.string.first_name)) },
+                                placeholder = { Text("Max") },
+                                supportingText = { Text(stringResource(R.string.field_help_contact_name)) },
                                 shape = MaterialTheme.shapes.medium
                             )
                             Spacer(modifier = Modifier.height(8.dp))
@@ -223,6 +234,7 @@ fun GeneratorScreen(
                                 onValueChange = viewModel::onContactLastNameChanged,
                                 modifier = Modifier.fillMaxWidth(),
                                 label = { Text(stringResource(R.string.last_name)) },
+                                placeholder = { Text("Mustermann") },
                                 shape = MaterialTheme.shapes.medium
                             )
                             Spacer(modifier = Modifier.height(8.dp))
@@ -231,6 +243,14 @@ fun GeneratorScreen(
                                 onValueChange = viewModel::onContactPhoneChanged,
                                 modifier = Modifier.fillMaxWidth(),
                                 label = { Text(stringResource(R.string.phone)) },
+                                placeholder = { Text("+49 123 456789") },
+                                isError = uiState.errors["contactPhone"] != null,
+                                supportingText = {
+                                    Text(
+                                        text = uiState.errors["contactPhone"]?.let { stringResource(it) }
+                                            ?: stringResource(R.string.field_help_phone)
+                                    )
+                                },
                                 shape = MaterialTheme.shapes.medium
                             )
                             Spacer(modifier = Modifier.height(8.dp))
@@ -239,6 +259,14 @@ fun GeneratorScreen(
                                 onValueChange = viewModel::onContactEmailChanged,
                                 modifier = Modifier.fillMaxWidth(),
                                 label = { Text(stringResource(R.string.email)) },
+                                placeholder = { Text("max@example.com") },
+                                isError = uiState.errors["contactEmail"] != null,
+                                supportingText = {
+                                    Text(
+                                        text = uiState.errors["contactEmail"]?.let { stringResource(it) }
+                                            ?: stringResource(R.string.field_help_email_recipient)
+                                    )
+                                },
                                 shape = MaterialTheme.shapes.medium
                             )
                             Spacer(modifier = Modifier.height(8.dp))
@@ -247,6 +275,7 @@ fun GeneratorScreen(
                                 onValueChange = viewModel::onContactOrgChanged,
                                 modifier = Modifier.fillMaxWidth(),
                                 label = { Text(stringResource(R.string.organization)) },
+                                placeholder = { Text("Google") },
                                 shape = MaterialTheme.shapes.medium
                             )
                         }
@@ -256,7 +285,14 @@ fun GeneratorScreen(
                                 onValueChange = viewModel::onEmailRecipientChanged,
                                 modifier = Modifier.fillMaxWidth(),
                                 label = { Text(stringResource(R.string.recipient)) },
-                                supportingText = { Text(stringResource(R.string.field_help_email_recipient)) },
+                                placeholder = { Text("name@example.com") },
+                                isError = uiState.errors["email"] != null,
+                                supportingText = {
+                                    Text(
+                                        text = uiState.errors["email"]?.let { stringResource(it) }
+                                            ?: stringResource(R.string.field_help_email_recipient)
+                                    )
+                                },
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                                 shape = MaterialTheme.shapes.medium
                             )
@@ -266,6 +302,7 @@ fun GeneratorScreen(
                                 onValueChange = viewModel::onEmailSubjectChanged,
                                 modifier = Modifier.fillMaxWidth(),
                                 label = { Text(stringResource(R.string.subject)) },
+                                placeholder = { Text("Hello!") },
                                 shape = MaterialTheme.shapes.medium
                             )
                             Spacer(modifier = Modifier.height(8.dp))
@@ -274,6 +311,7 @@ fun GeneratorScreen(
                                 onValueChange = viewModel::onEmailBodyChanged,
                                 modifier = Modifier.fillMaxWidth(),
                                 label = { Text(stringResource(R.string.body)) },
+                                placeholder = { Text("This is the message body.") },
                                 supportingText = { Text(stringResource(R.string.field_help_email_body)) },
                                 shape = MaterialTheme.shapes.medium,
                                 minLines = 3
@@ -286,7 +324,13 @@ fun GeneratorScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 label = { Text(stringResource(R.string.phone)) },
                                 placeholder = { Text("+49 123 456 7890") },
-                                supportingText = { Text(stringResource(R.string.field_help_phone)) },
+                                isError = uiState.errors["phone"] != null,
+                                supportingText = {
+                                    Text(
+                                        text = uiState.errors["phone"]?.let { stringResource(it) }
+                                            ?: stringResource(R.string.field_help_phone)
+                                    )
+                                },
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                                 shape = MaterialTheme.shapes.medium
                             )
