@@ -42,7 +42,7 @@ The **QR & Barcode Scanner** is a modern Android application for scanning, gener
 
 ## Core Features
 - **Scanner:** Real-time scanning using ML Kit and CameraX.
-- **Generator:** Create QR codes from text, URLs, Wifi, Contacts, and more.
+- **Generator:** Create QR codes (Text, URL, WiFi, etc.) and Barcodes (EAN, UPC, Code 128, etc.) with real-time validation.
 - **History:** Local storage of scanned results with action triggers.
 - **Settings:** App-wide configurations for Dark Mode, Language, Feedback, and Update checks.
 - **Update Manager:** Checks for new releases directly from the GitHub repository.
@@ -66,7 +66,7 @@ The **QR & Barcode Scanner** is a modern Android application for scanning, gener
 12. **Update Flow:** Update checks compare app versions against GitHub releases. Preserve semantic version handling and avoid changes that can trigger repeated update prompts for the same or older versions.
     When GitHub reports a newer release with an APK asset, the app shows a non-dismissable required-update dialog. The old version remains blocked until the user starts the update flow. Release notes can be localized by adding clear German/English sections to the GitHub release body, for example `## Deutsch` and `## English`; otherwise the full release body is used as fallback.
 13. **Localization:** User-facing strings should remain localization-friendly. When adding visible text, check existing string resource patterns before hardcoding.
-14. **Verification Notes:** When finalizing work, report what was changed, what build/test command was run, and provide a summary of the changes for the user's manual commit.
+14. **Verification Notes:** When finalizing work, report what was changed, what build/test command was run, and provide a summary of the changes for the user's manual commit. **The suggested commit message must summarize all changes made since the last actual commit in the repository, not just the changes from the last prompt.**
 
 ## Standard Agent Workflow
 1. Inspect the current worktree with `git status --short`.
@@ -75,7 +75,7 @@ The **QR & Barcode Scanner** is a modern Android application for scanning, gener
 4. Run formatting or focused tests when relevant.
 5. Run the full debug build with `.\gradlew.bat assembleDebug` from the repository root.
 6. Review the diff with `git diff`.
-7. Summarize the result, including build status and a suggested commit message for the user.
+7. Summarize the result, including build status and a suggested commit message for the user. **The commit message must reflect all changes since the last Git commit, encompassing the entire task/feature progress.**
 
 ## Versioning & Release Notes
 - The Android version is defined in `app/build.gradle.kts` via `versionCode` and `versionName`.
