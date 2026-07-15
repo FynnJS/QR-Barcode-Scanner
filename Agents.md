@@ -55,19 +55,18 @@ The **QR & Barcode Scanner** is a modern Android application for scanning, gener
 1. **Read this file first:** Before changing code, read `Agents.md` and follow the project-specific guidance in it.
 2. **Respect existing work:** The worktree may contain user changes. Do not revert, overwrite, or clean up unrelated changes unless the user explicitly asks for it.
 3. **Build Integrity:** After every modification, a full build check must be performed to ensure no errors were introduced. Use `./gradlew assembleDebug` on Unix-like shells or `.\gradlew.bat assembleDebug` on Windows.
-4. **Commit & Push Policy:** If the requested changes are complete and the build check succeeds, create a Git commit and immediately push it to the remote repository on GitHub.
-5. **Commit Messages:** Commit messages must be descriptive and explain what changed and why. Prefer concise imperative messages, for example `Document agent workflow guidelines`.
-6. **Release Documentation:** For every version upgrade or user-visible release change, update the central `RELEASE_NOTES.md` file in the repository root. Preserve all previous notes in reverse chronological order.
-7. **Project Knowledge Maintenance:** If a change introduces a new architectural decision, integration behavior, workflow requirement, migration rule, or recurring pitfall, add it to this `Agents.md` file.
-8. **16 KB Compatibility:** All native libraries and build configurations must remain compatible with 16 KB page size devices, which is required for Target API 35+ readiness. Keep `jniLibs.useLegacyPackaging = false` unless there is a documented reason to change it.
-9. **Kotlin 2.0+ Rules:** Be mindful of stricter type inference and the removal of legacy `kotlinOptions`. Use `jvmToolchain` and the top-level `kotlin {}` block for configuration.
-10. **Room Migrations:** Any database schema change must include a safe migration path for existing users. Never rely on destructive migrations unless the user explicitly approves that trade-off.
-11. **UI Quality:** UI changes must remain visually consistent with Material 3, responsive across screen sizes, accessible, and safe around system bars.
-12. **Scanner Stability:** Any CameraX, ML Kit, or navigation change must be checked for lifecycle regressions, especially when switching between scanner, history, generator, and settings.
-13. **Update Flow:** Update checks compare app versions against GitHub releases. Preserve semantic version handling and avoid changes that can trigger repeated update prompts for the same or older versions.
+4. **No Automatic Commits or Pushes:** AI agents are strictly forbidden from performing Git commits or pushes to GitHub. All changes must be reviewed and committed manually by the user.
+5. **Release Documentation:** For every version upgrade or user-visible release change, update the central `RELEASE_NOTES.md` file in the repository root. Preserve all previous notes in reverse chronological order.
+6. **Project Knowledge Maintenance:** If a change introduces a new architectural decision, integration behavior, workflow requirement, migration rule, or recurring pitfall, add it to this `Agents.md` file.
+7. **16 KB Compatibility:** All native libraries and build configurations must remain compatible with 16 KB page size devices, which is required for Target API 35+ readiness. Keep `jniLibs.useLegacyPackaging = false` unless there is a documented reason to change it.
+8. **Kotlin 2.0+ Rules:** Be mindful of stricter type inference and the removal of legacy `kotlinOptions`. Use `jvmToolchain` and the top-level `kotlin {}` block for configuration.
+9. **Room Migrations:** Any database schema change must include a safe migration path for existing users. Never rely on destructive migrations unless the user explicitly approves that trade-off.
+10. **UI Quality:** UI changes must remain visually consistent with Material 3, responsive across screen sizes, accessible, and safe around system bars.
+11. **Scanner Stability:** Any CameraX, ML Kit, or navigation change must be checked for lifecycle regressions, especially when switching between scanner, history, generator, and settings.
+12. **Update Flow:** Update checks compare app versions against GitHub releases. Preserve semantic version handling and avoid changes that can trigger repeated update prompts for the same or older versions.
     When GitHub reports a newer release with an APK asset, the app shows a non-dismissable required-update dialog. The old version remains blocked until the user starts the update flow. Release notes can be localized by adding clear German/English sections to the GitHub release body, for example `## Deutsch` and `## English`; otherwise the full release body is used as fallback.
-14. **Localization:** User-facing strings should remain localization-friendly. When adding visible text, check existing string resource patterns before hardcoding.
-15. **Verification Notes:** When finalizing work, report what was changed, what build/test command was run, and whether commit/push succeeded.
+13. **Localization:** User-facing strings should remain localization-friendly. When adding visible text, check existing string resource patterns before hardcoding.
+14. **Verification Notes:** When finalizing work, report what was changed, what build/test command was run, and provide a summary of the changes for the user's manual commit.
 
 ## Standard Agent Workflow
 1. Inspect the current worktree with `git status --short`.
@@ -76,9 +75,7 @@ The **QR & Barcode Scanner** is a modern Android application for scanning, gener
 4. Run formatting or focused tests when relevant.
 5. Run the full debug build with `.\gradlew.bat assembleDebug` from the repository root.
 6. Review the diff with `git diff`.
-7. If the build succeeds, commit the completed work with a descriptive message.
-8. Push the commit to the configured remote.
-9. Summarize the result, including build status and commit/push status.
+7. Summarize the result, including build status and a suggested commit message for the user.
 
 ## Versioning & Release Notes
 - The Android version is defined in `app/build.gradle.kts` via `versionCode` and `versionName`.
