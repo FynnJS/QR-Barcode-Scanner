@@ -2,11 +2,9 @@ package com.gamingfynn.qrbarcodescanner.ui.generator
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -15,11 +13,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -28,7 +23,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.gamingfynn.qrbarcodescanner.R
 import com.gamingfynn.qrbarcodescanner.util.QrImageExporter
-import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -41,11 +35,6 @@ fun GeneratorScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
     var wifiEncryptionExpanded by remember { mutableStateOf(false) }
-    val sizeOptions = listOf(
-        512 to R.string.small,
-        768 to R.string.medium,
-        1024 to R.string.large
-    )
 
     Scaffold(snackbarHost = { SnackbarHost(snackbarHostState) }) { scaffoldPadding ->
     Surface(
@@ -308,125 +297,6 @@ fun GeneratorScreen(
             
             Spacer(modifier = Modifier.height(24.dp))
             
-            // Stylings Section
-            ElevatedCard(
-                modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.large
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text(
-                        text = stringResource(R.string.qr_styling),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.BlurOn, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                            Spacer(Modifier.width(12.dp))
-                            Text(stringResource(R.string.dot_style))
-                        }
-                        Switch(
-                            checked = uiState.isDots,
-                            onCheckedChange = { viewModel.toggleDots() }
-                        )
-                    }
-
-                    HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Text(stringResource(R.string.qr_color) + ":", style = MaterialTheme.typography.bodyMedium)
-                        ColorRow(
-                            selectedColor = Color(uiState.foregroundColor),
-                            onColorSelected = { viewModel.onColorChanged(it.toArgb(), uiState.backgroundColor) }
-                        )
-                    }
-                    
-                    Spacer(Modifier.height(12.dp))
-                    
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Text(stringResource(R.string.bg_color) + ":", style = MaterialTheme.typography.bodyMedium)
-                        ColorRow(
-                            selectedColor = Color(uiState.backgroundColor),
-                            onColorSelected = { viewModel.onColorChanged(uiState.foregroundColor, it.toArgb()) }
-                        )
-                    }
-
-                    Spacer(Modifier.height(12.dp))
-
-                    Text(stringResource(R.string.error_correction), style = MaterialTheme.typography.bodyMedium)
-                    Spacer(Modifier.height(8.dp))
-                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                        val levels = listOf(
-                            ErrorCorrectionLevel.L,
-                            ErrorCorrectionLevel.M,
-                            ErrorCorrectionLevel.Q,
-                            ErrorCorrectionLevel.H
-                        )
-                        levels.forEachIndexed { index, level ->
-                            SegmentedButton(
-                                selected = uiState.errorCorrectionLevel == level,
-                                onClick = { viewModel.onErrorCorrectionChanged(level) },
-                                shape = SegmentedButtonDefaults.itemShape(index = index, count = levels.size)
-                            ) {
-                                Text(level.name)
-                            }
-                        }
-                    }
-
-                    Spacer(Modifier.height(16.dp))
-
-                    Text(stringResource(R.string.qr_size), style = MaterialTheme.typography.bodyMedium)
-                    Spacer(Modifier.height(8.dp))
-                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                        sizeOptions.forEachIndexed { index, item ->
-                            SegmentedButton(
-                                selected = uiState.size == item.first,
-                                onClick = { viewModel.onSizeChanged(item.first) },
-                                shape = SegmentedButtonDefaults.itemShape(index = index, count = sizeOptions.size)
-                            ) {
-                                Text(stringResource(item.second))
-                            }
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(12.dp))
-                    if (isLowContrast(Color(uiState.foregroundColor), Color(uiState.backgroundColor))) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Warning,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.error
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                text = stringResource(R.string.qr_contrast_warning),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.error
-                            )
-                        }
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(24.dp))
-            
             uiState.qrBitmap?.let { bitmap ->
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Card(
@@ -503,44 +373,5 @@ fun GeneratorScreen(
             Spacer(modifier = Modifier.height(32.dp))
         }
     }
-    }
-}
-
-@Composable
-private fun isLowContrast(foreground: Color, background: Color): Boolean {
-    val fLum = foreground.luminance()
-    val bLum = background.luminance()
-    val ratio = (maxOf(fLum, bLum) + 0.05f) / (minOf(fLum, bLum) + 0.05f)
-    return ratio < 4.5f
-}
-
-@Composable
-fun ColorRow(
-    selectedColor: Color,
-    onColorSelected: (Color) -> Unit
-) {
-    val colors = listOf(
-        Color.Black, Color.White, Color(0xFFD32F2F), Color(0xFF1976D2), 
-        Color(0xFF388E3C), Color(0xFFFBC02D), Color(0xFF7B1FA2)
-    )
-    
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        colors.forEach { color ->
-            Box(
-                modifier = Modifier
-                    .size(32.dp)
-                    .clip(CircleShape)
-                    .background(color)
-                    .border(
-                        width = if (selectedColor == color) 2.dp else 1.dp,
-                        color = if (selectedColor == color) MaterialTheme.colorScheme.primary else Color.LightGray,
-                        shape = CircleShape
-                    )
-                    .clickable { onColorSelected(color) }
-            )
-        }
     }
 }

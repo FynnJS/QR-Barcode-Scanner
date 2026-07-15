@@ -30,12 +30,7 @@ data class GeneratorUiState(
     val emailBody: String = "",
     val phoneNumber: String = "",
     val selectedType: QrTypeEnum = QrTypeEnum.TEXT,
-    val size: Int = 768,
     val qrBitmap: Bitmap? = null,
-    val foregroundColor: Int = Color.BLACK,
-    val backgroundColor: Int = Color.WHITE,
-    val isDots: Boolean = false,
-    val errorCorrectionLevel: ErrorCorrectionLevel = ErrorCorrectionLevel.M,
     val isGenerating: Boolean = false
 )
 
@@ -59,8 +54,7 @@ class GeneratorViewModel @Inject constructor() : ViewModel() {
                     state.contactFirstName, state.contactLastName, state.contactPhone,
                     state.contactEmail, state.contactOrg, state.emailRecipient,
                     state.emailSubject, state.emailBody, state.phoneNumber,
-                    state.selectedType, state.size, state.foregroundColor,
-                    state.backgroundColor, state.isDots, state.errorCorrectionLevel
+                    state.selectedType
                 )
             }
             .distinctUntilChanged()
@@ -135,24 +129,8 @@ class GeneratorViewModel @Inject constructor() : ViewModel() {
         _uiState.update { it.copy(phoneNumber = phone) }
     }
 
-    fun onSizeChanged(size: Int) {
-        _uiState.update { it.copy(size = size) }
-    }
-
     fun onTypeChanged(type: QrTypeEnum) {
         _uiState.update { it.copy(selectedType = type) }
-    }
-
-    fun onColorChanged(foreground: Int, background: Int) {
-        _uiState.update { it.copy(foregroundColor = foreground, backgroundColor = background) }
-    }
-
-    fun toggleDots() {
-        _uiState.update { it.copy(isDots = !it.isDots) }
-    }
-
-    fun onErrorCorrectionChanged(level: ErrorCorrectionLevel) {
-        _uiState.update { it.copy(errorCorrectionLevel = level) }
     }
 
     private fun generateQr(state: GeneratorUiState) {
@@ -170,11 +148,11 @@ class GeneratorViewModel @Inject constructor() : ViewModel() {
             }
             val bitmap = QrBitmapGenerator.generate(
                 qrType = qrType,
-                size = state.size,
-                foregroundColor = state.foregroundColor,
-                backgroundColor = state.backgroundColor,
-                isDots = state.isDots,
-                errorCorrectionLevel = state.errorCorrectionLevel
+                size = 768,
+                foregroundColor = Color.BLACK,
+                backgroundColor = Color.WHITE,
+                isDots = false,
+                errorCorrectionLevel = ErrorCorrectionLevel.M
             )
             _uiState.update { it.copy(qrBitmap = bitmap) }
         }
