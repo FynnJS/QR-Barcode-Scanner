@@ -83,6 +83,7 @@
     <string name="large">Large</string>
     <string name="save_gallery">Save to Gallery</string>
     <string name="qr_saved">QR Code saved to gallery</string>
+    <string name="torch_error_front_camera">The front camera does not support the flashlight.</string>
 
     <string name="dark_mode">Dark Mode</string>
     <string name="system_default">System Default</string>

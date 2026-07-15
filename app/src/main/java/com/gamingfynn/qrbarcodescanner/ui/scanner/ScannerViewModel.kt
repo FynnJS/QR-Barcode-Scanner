@@ -13,6 +13,7 @@ import androidx.lifecycle.viewModelScope
 import com.gamingfynn.qrbarcodescanner.data.datastore.SettingsDataStore
 import com.gamingfynn.qrbarcodescanner.data.db.ScanDao
 import com.gamingfynn.qrbarcodescanner.data.db.ScanEntity
+import com.gamingfynn.qrbarcodescanner.R
 import com.gamingfynn.qrbarcodescanner.domain.model.ScanResult
 import com.gamingfynn.qrbarcodescanner.util.ContentParser
 import com.google.mlkit.vision.barcode.BarcodeScannerOptions
@@ -201,7 +202,11 @@ class ScannerViewModel @Inject constructor(
     }
 
     fun toggleTorch() {
-        _uiState.update { it.copy(isTorchEnabled = !it.isTorchEnabled) }
+        if (_uiState.value.isFrontCamera) {
+            _uiState.update { it.copy(errorMessage = appContext.getString(R.string.torch_error_front_camera)) }
+        } else {
+            _uiState.update { it.copy(isTorchEnabled = !it.isTorchEnabled) }
+        }
     }
 
     fun toggleCamera() {

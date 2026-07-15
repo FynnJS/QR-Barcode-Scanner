@@ -83,6 +83,7 @@
     <string name="large">Groß</string>
     <string name="save_gallery">In Galerie speichern</string>
     <string name="qr_saved">In Galerie gespeichert</string>
+    <string name="torch_error_front_camera">Die Innenkamera unterstützt keine Taschenlampe.</string>
 
     <string name="dark_mode">Design</string>
     <string name="system_default">Systemstandard</string>
