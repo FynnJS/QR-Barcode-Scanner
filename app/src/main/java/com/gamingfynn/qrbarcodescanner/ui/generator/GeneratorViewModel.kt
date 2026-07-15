@@ -15,6 +15,8 @@ import javax.inject.Inject
 
 import com.gamingfynn.qrbarcodescanner.domain.model.QrType
 
+import com.google.zxing.BarcodeFormat
+
 data class GeneratorUiState(
     val inputText: String = "",
     val wifiSsid: String = "",
@@ -30,13 +32,19 @@ data class GeneratorUiState(
     val emailBody: String = "",
     val phoneNumber: String = "",
     val selectedType: QrTypeEnum = QrTypeEnum.TEXT,
+    val selectedCategory: GeneratorCategory = GeneratorCategory.QR,
+    val barcodeFormat: BarcodeFormat = BarcodeFormat.CODE_128,
     val qrBitmap: Bitmap? = null,
     val errors: Map<String, Int?> = emptyMap(),
     val isGenerating: Boolean = false
 )
 
 enum class QrTypeEnum {
-    TEXT, URL, WIFI, CONTACT, EMAIL, PHONE
+    TEXT, URL, WIFI, CONTACT, EMAIL, PHONE, BARCODE
+}
+
+enum class GeneratorCategory {
+    QR, BARCODE
 }
 
 @HiltViewModel
@@ -59,7 +67,7 @@ class GeneratorViewModel @Inject constructor() : ViewModel() {
                     state.contactFirstName, state.contactLastName, state.contactPhone,
                     state.contactEmail, state.contactOrg, state.emailRecipient,
                     state.emailSubject, state.emailBody, state.phoneNumber,
-                    state.selectedType
+                    state.selectedType, state.selectedCategory, state.barcodeFormat
                 )
             }
             .distinctUntilChanged()
@@ -117,6 +125,17 @@ class GeneratorViewModel @Inject constructor() : ViewModel() {
                     false
                 } else true
             }
+            QrTypeEnum.BARCODE -> {
+                if (state.inputText.isBlank()) {
+                    false
+                } else {
+                    val isValid = validateBarcode(state.inputText, state.barcodeFormat)
+                    if (!isValid) {
+                        errors["barcode"] = com.gamingfynn.qrbarcodescanner.R.string.error_invalid_barcode
+                    }
+                    isValid
+                }
+            }
         }
 
         _uiState.update { it.copy(errors = errors) }
@@ -125,6 +144,16 @@ class GeneratorViewModel @Inject constructor() : ViewModel() {
             generateQr(state)
         } else {
             _uiState.update { it.copy(qrBitmap = null) }
+        }
+    }
+
+    private fun validateBarcode(content: String, format: BarcodeFormat): Boolean {
+        return when (format) {
+            BarcodeFormat.EAN_13 -> content.length == 13 && content.all { it.isDigit() }
+            BarcodeFormat.EAN_8 -> content.length == 8 && content.all { it.isDigit() }
+            BarcodeFormat.UPC_A -> content.length == 12 && content.all { it.isDigit() }
+            BarcodeFormat.CODE_39, BarcodeFormat.CODE_128, BarcodeFormat.ITF, BarcodeFormat.CODABAR -> content.isNotBlank()
+            else -> content.isNotBlank()
         }
     }
 
@@ -184,6 +213,33 @@ class GeneratorViewModel @Inject constructor() : ViewModel() {
         _uiState.update { it.copy(selectedType = type, errors = emptyMap()) }
     }
 
+    fun onCategoryChanged(category: GeneratorCategory) {
+        _uiState.update { 
+            it.copy(
+                selectedCategory = category,
+                selectedType = if (category == GeneratorCategory.BARCODE) QrTypeEnum.BARCODE else QrTypeEnum.TEXT,
+                inputText = "",
+                wifiSsid = "",
+                wifiPassword = "",
+                contactFirstName = "",
+                contactLastName = "",
+                contactPhone = "",
+                contactEmail = "",
+                contactOrg = "",
+                emailRecipient = "",
+                emailSubject = "",
+                emailBody = "",
+                phoneNumber = "",
+                errors = emptyMap(),
+                qrBitmap = null
+            )
+        }
+    }
+
+    fun onBarcodeFormatChanged(format: BarcodeFormat) {
+        _uiState.update { it.copy(barcodeFormat = format, errors = emptyMap()) }
+    }
+
     private fun generateQr(state: GeneratorUiState) {
         viewModelScope.launch(Dispatchers.Default) {
             val qrType = when (state.selectedType) {
@@ -196,6 +252,7 @@ class GeneratorViewModel @Inject constructor() : ViewModel() {
                 )
                 QrTypeEnum.EMAIL -> QrType.Email(state.emailRecipient, state.emailSubject, state.emailBody)
                 QrTypeEnum.PHONE -> QrType.Phone(state.phoneNumber)
+                QrTypeEnum.BARCODE -> QrType.Barcode(state.inputText, state.barcodeFormat)
             }
             val bitmap = QrBitmapGenerator.generate(
                 qrType = qrType,

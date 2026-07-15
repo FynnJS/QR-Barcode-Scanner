@@ -23,7 +23,13 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.gamingfynn.qrbarcodescanner.R
 import com.gamingfynn.qrbarcodescanner.util.QrImageExporter
+import com.gamingfynn.qrbarcodescanner.util.TextHelper
 import kotlinx.coroutines.launch
+
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.toSize
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -35,387 +41,496 @@ fun GeneratorScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
     var wifiEncryptionExpanded by remember { mutableStateOf(false) }
+    var barcodeFormatExpanded by remember { mutableStateOf(false) }
 
-    Scaffold(snackbarHost = { SnackbarHost(snackbarHostState) }) { scaffoldPadding ->
     Surface(
-        modifier = Modifier.fillMaxSize().padding(scaffoldPadding),
+        modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(horizontal = 16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = stringResource(R.string.generator),
-                style = MaterialTheme.typography.headlineLarge,
-                fontWeight = FontWeight.ExtraBold,
+        Box(modifier = Modifier.fillMaxSize()) {
+            Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 16.dp)
-            )
-            Text(
-                text = stringResource(R.string.generator_description),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 16.dp)
-            )
-            ElevatedCard(
-                modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.large
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .windowInsetsPadding(WindowInsets.safeDrawing)
+                    .padding(horizontal = 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text(
-                        text = stringResource(R.string.type_select),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(bottom = 12.dp)
-                    )
-                    
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = stringResource(R.string.generator),
+                    style = MaterialTheme.typography.headlineLarge,
+                    fontWeight = FontWeight.ExtraBold,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 16.dp)
+                )
+                
+                SingleChoiceSegmentedButtonRow(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 16.dp)
+                ) {
+                    SegmentedButton(
+                        selected = uiState.selectedCategory == GeneratorCategory.QR,
+                        onClick = { viewModel.onCategoryChanged(GeneratorCategory.QR) },
+                        shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+                        icon = { Icon(Icons.Default.QrCode, contentDescription = null) }
                     ) {
-                        val types = QrTypeEnum.entries
-                        val icons = listOf(
-                            Icons.Default.TextFields,
-                            Icons.Default.Language,
-                            Icons.Default.Wifi,
-                            Icons.Default.ContactPage,
-                            Icons.Default.Email,
-                            Icons.Default.Phone
-                        )
-                        val labels = listOf(
-                            R.string.text,
-                            R.string.url,
-                            R.string.wifi,
-                            R.string.contact,
-                            R.string.email,
-                            R.string.phone
-                        )
-
-                        types.forEachIndexed { index, type ->
-                            FilterChip(
-                                selected = uiState.selectedType == type,
-                                onClick = { viewModel.onTypeChanged(type) },
-                                label = {
-                                    Text(
-                                        text = stringResource(labels[index]),
-                                        maxLines = 1,
-                                        softWrap = false
-                                    )
-                                },
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = icons[index],
-                                        contentDescription = null,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                },
-                                shape = MaterialTheme.shapes.large
-                            )
-                        }
+                        Text(stringResource(R.string.qr_code))
                     }
+                    SegmentedButton(
+                        selected = uiState.selectedCategory == GeneratorCategory.BARCODE,
+                        onClick = { viewModel.onCategoryChanged(GeneratorCategory.BARCODE) },
+                        shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+                        icon = { Icon(Icons.Default.ViewColumn, contentDescription = null) }
+                    ) {
+                        Text(stringResource(R.string.barcode))
+                    }
+                }
 
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    when (uiState.selectedType) {
-                        QrTypeEnum.TEXT -> {
-                            OutlinedTextField(
-                                value = uiState.inputText,
-                                onValueChange = viewModel::onTextChanged,
-                                modifier = Modifier.fillMaxWidth(),
-                                label = { Text(stringResource(R.string.enter_text)) },
-                                placeholder = { Text("Hello World") },
-                                supportingText = { Text(stringResource(R.string.field_help_text)) },
-                                shape = MaterialTheme.shapes.medium
+                Text(
+                    text = if (uiState.selectedCategory == GeneratorCategory.QR)
+                        stringResource(R.string.generator_description)
+                    else
+                        stringResource(R.string.barcode_description),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 16.dp)
+                )
+                ElevatedCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.large
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        if (uiState.selectedCategory == GeneratorCategory.QR) {
+                            Text(
+                                text = stringResource(R.string.type_select),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(bottom = 12.dp)
                             )
-                        }
-                        QrTypeEnum.URL -> {
-                            OutlinedTextField(
-                                value = uiState.inputText,
-                                onValueChange = viewModel::onTextChanged,
+                            
+                            FlowRow(
                                 modifier = Modifier.fillMaxWidth(),
-                                label = { Text(stringResource(R.string.enter_url)) },
-                                placeholder = { Text("example.com") },
-                                isError = uiState.errors["url"] != null,
-                                supportingText = {
-                                    Text(
-                                        text = uiState.errors["url"]?.let { stringResource(it) }
-                                            ?: stringResource(R.string.field_help_url)
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                val types = listOf(
+                                    QrTypeEnum.TEXT, QrTypeEnum.URL, QrTypeEnum.WIFI,
+                                    QrTypeEnum.CONTACT, QrTypeEnum.EMAIL, QrTypeEnum.PHONE
+                                )
+                                val icons = listOf(
+                                    Icons.Default.TextFields,
+                                    Icons.Default.Language,
+                                    Icons.Default.Wifi,
+                                    Icons.Default.ContactPage,
+                                    Icons.Default.Email,
+                                    Icons.Default.Phone
+                                )
+                                val labels = listOf(
+                                    R.string.text,
+                                    R.string.url,
+                                    R.string.wifi,
+                                    R.string.contact,
+                                    R.string.email,
+                                    R.string.phone
+                                )
+
+                                types.forEachIndexed { index, type ->
+                                    FilterChip(
+                                        selected = uiState.selectedType == type,
+                                        onClick = { viewModel.onTypeChanged(type) },
+                                        label = {
+                                            Text(
+                                                text = stringResource(labels[index]),
+                                                maxLines = 1,
+                                                softWrap = false
+                                            )
+                                        },
+                                        leadingIcon = {
+                                            Icon(
+                                                imageVector = icons[index],
+                                                contentDescription = null,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        },
+                                        shape = MaterialTheme.shapes.large
                                     )
-                                },
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                                shape = MaterialTheme.shapes.medium
+                                }
+                            }
+                        } else {
+                            Text(
+                                text = stringResource(R.string.barcode_format),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(bottom = 12.dp)
                             )
-                        }
-                        QrTypeEnum.WIFI -> {
-                            OutlinedTextField(
-                                value = uiState.wifiSsid,
-                                onValueChange = viewModel::onWifiSsidChanged,
-                                modifier = Modifier.fillMaxWidth(),
-                                label = { Text(stringResource(R.string.wifi_ssid)) },
-                                placeholder = { Text("MyHomeWiFi") },
-                                supportingText = { Text(stringResource(R.string.field_help_wifi)) },
-                                shape = MaterialTheme.shapes.medium
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            OutlinedTextField(
-                                value = uiState.wifiPassword,
-                                onValueChange = viewModel::onWifiPasswordChanged,
-                                modifier = Modifier.fillMaxWidth(),
-                                label = { Text(stringResource(R.string.wifi_password)) },
-                                placeholder = { Text("p4ssw0rd") },
-                                supportingText = { Text(stringResource(R.string.wifi_password)) },
-                                visualTransformation = PasswordVisualTransformation(),
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                                shape = MaterialTheme.shapes.medium
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Box {
+                            
+                            ExposedDropdownMenuBox(
+                                expanded = barcodeFormatExpanded,
+                                onExpandedChange = { barcodeFormatExpanded = !barcodeFormatExpanded },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
                                 OutlinedTextField(
-                                    value = uiState.wifiEncryption,
+                                    value = uiState.barcodeFormat.name,
                                     onValueChange = {},
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clickable { wifiEncryptionExpanded = true },
-                                    label = { Text(stringResource(R.string.wifi_encryption)) },
+                                        .menuAnchor(),
+                                    label = { Text(stringResource(R.string.barcode_format)) },
                                     trailingIcon = {
-                                        Icon(
-                                            imageVector = if (wifiEncryptionExpanded) Icons.Default.ArrowDropUp else Icons.Default.ArrowDropDown,
-                                            contentDescription = null
-                                        )
+                                        ExposedDropdownMenuDefaults.TrailingIcon(expanded = barcodeFormatExpanded)
                                     },
                                     readOnly = true,
                                     shape = MaterialTheme.shapes.medium
                                 )
-                                DropdownMenu(
-                                    expanded = wifiEncryptionExpanded,
-                                    onDismissRequest = { wifiEncryptionExpanded = false },
-                                    modifier = Modifier.fillMaxWidth()
+                                
+                                ExposedDropdownMenu(
+                                    expanded = barcodeFormatExpanded,
+                                    onDismissRequest = { barcodeFormatExpanded = false }
                                 ) {
-                                    listOf(
-                                        stringResource(R.string.wifi_encryption_wpa),
-                                        stringResource(R.string.wifi_encryption_wpa2),
-                                        stringResource(R.string.wifi_encryption_wep),
-                                        stringResource(R.string.wifi_encryption_none)
-                                    ).forEach { option ->
+                                    val formats = listOf(
+                                        com.google.zxing.BarcodeFormat.CODE_128,
+                                        com.google.zxing.BarcodeFormat.CODE_39,
+                                        com.google.zxing.BarcodeFormat.EAN_13,
+                                        com.google.zxing.BarcodeFormat.EAN_8,
+                                        com.google.zxing.BarcodeFormat.UPC_A,
+                                        com.google.zxing.BarcodeFormat.ITF,
+                                        com.google.zxing.BarcodeFormat.CODABAR
+                                    )
+                                    formats.forEach { format ->
                                         DropdownMenuItem(
-                                            text = { Text(option) },
+                                            text = { Text(format.name) },
                                             onClick = {
-                                                wifiEncryptionExpanded = false
-                                                viewModel.onWifiEncryptionChanged(option)
-                                            }
+                                                barcodeFormatExpanded = false
+                                                viewModel.onBarcodeFormatChanged(format)
+                                            },
+                                            contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding
                                         )
                                     }
                                 }
                             }
                         }
-                        QrTypeEnum.CONTACT -> {
-                            OutlinedTextField(
-                                value = uiState.contactFirstName,
-                                onValueChange = viewModel::onContactFirstNameChanged,
-                                modifier = Modifier.fillMaxWidth(),
-                                label = { Text(stringResource(R.string.first_name)) },
-                                placeholder = { Text("Max") },
-                                supportingText = { Text(stringResource(R.string.field_help_contact_name)) },
-                                shape = MaterialTheme.shapes.medium
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            OutlinedTextField(
-                                value = uiState.contactLastName,
-                                onValueChange = viewModel::onContactLastNameChanged,
-                                modifier = Modifier.fillMaxWidth(),
-                                label = { Text(stringResource(R.string.last_name)) },
-                                placeholder = { Text("Mustermann") },
-                                shape = MaterialTheme.shapes.medium
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            OutlinedTextField(
-                                value = uiState.contactPhone,
-                                onValueChange = viewModel::onContactPhoneChanged,
-                                modifier = Modifier.fillMaxWidth(),
-                                label = { Text(stringResource(R.string.phone)) },
-                                placeholder = { Text("+49 123 456789") },
-                                isError = uiState.errors["contactPhone"] != null,
-                                supportingText = {
-                                    Text(
-                                        text = uiState.errors["contactPhone"]?.let { stringResource(it) }
-                                            ?: stringResource(R.string.field_help_phone)
+
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        when (uiState.selectedType) {
+                            QrTypeEnum.TEXT -> {
+                                OutlinedTextField(
+                                    value = uiState.inputText,
+                                    onValueChange = viewModel::onTextChanged,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    label = { Text(stringResource(R.string.enter_text)) },
+                                    placeholder = { Text("Hello World") },
+                                    supportingText = { Text(stringResource(R.string.field_help_text)) },
+                                    shape = MaterialTheme.shapes.medium
+                                )
+                            }
+                            QrTypeEnum.URL -> {
+                                OutlinedTextField(
+                                    value = uiState.inputText,
+                                    onValueChange = viewModel::onTextChanged,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    label = { Text(stringResource(R.string.enter_url)) },
+                                    placeholder = { Text("example.com") },
+                                    isError = uiState.errors["url"] != null,
+                                    supportingText = {
+                                        Text(
+                                            text = uiState.errors["url"]?.let { stringResource(it) }
+                                                ?: stringResource(R.string.field_help_url)
+                                        )
+                                    },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                                    shape = MaterialTheme.shapes.medium
+                                )
+                            }
+                            QrTypeEnum.WIFI -> {
+                                OutlinedTextField(
+                                    value = uiState.wifiSsid,
+                                    onValueChange = viewModel::onWifiSsidChanged,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    label = { Text(stringResource(R.string.wifi_ssid)) },
+                                    placeholder = { Text("MyHomeWiFi") },
+                                    supportingText = { Text(stringResource(R.string.field_help_wifi)) },
+                                    shape = MaterialTheme.shapes.medium
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                OutlinedTextField(
+                                    value = uiState.wifiPassword,
+                                    onValueChange = viewModel::onWifiPasswordChanged,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    label = { Text(stringResource(R.string.wifi_password)) },
+                                    placeholder = { Text("p4ssw0rd") },
+                                    supportingText = { Text(stringResource(R.string.wifi_password)) },
+                                    visualTransformation = PasswordVisualTransformation(),
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                                    shape = MaterialTheme.shapes.medium
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                ExposedDropdownMenuBox(
+                                    expanded = wifiEncryptionExpanded,
+                                    onExpandedChange = { wifiEncryptionExpanded = !wifiEncryptionExpanded },
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    OutlinedTextField(
+                                        value = uiState.wifiEncryption,
+                                        onValueChange = {},
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .menuAnchor(),
+                                        label = { Text(stringResource(R.string.wifi_encryption)) },
+                                        trailingIcon = {
+                                            ExposedDropdownMenuDefaults.TrailingIcon(expanded = wifiEncryptionExpanded)
+                                        },
+                                        readOnly = true,
+                                        shape = MaterialTheme.shapes.medium
                                     )
-                                },
-                                shape = MaterialTheme.shapes.medium
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            OutlinedTextField(
-                                value = uiState.contactEmail,
-                                onValueChange = viewModel::onContactEmailChanged,
-                                modifier = Modifier.fillMaxWidth(),
-                                label = { Text(stringResource(R.string.email)) },
-                                placeholder = { Text("max@example.com") },
-                                isError = uiState.errors["contactEmail"] != null,
-                                supportingText = {
-                                    Text(
-                                        text = uiState.errors["contactEmail"]?.let { stringResource(it) }
-                                            ?: stringResource(R.string.field_help_email_recipient)
-                                    )
-                                },
-                                shape = MaterialTheme.shapes.medium
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            OutlinedTextField(
-                                value = uiState.contactOrg,
-                                onValueChange = viewModel::onContactOrgChanged,
-                                modifier = Modifier.fillMaxWidth(),
-                                label = { Text(stringResource(R.string.organization)) },
-                                placeholder = { Text("Google") },
-                                shape = MaterialTheme.shapes.medium
-                            )
-                        }
-                        QrTypeEnum.EMAIL -> {
-                            OutlinedTextField(
-                                value = uiState.emailRecipient,
-                                onValueChange = viewModel::onEmailRecipientChanged,
-                                modifier = Modifier.fillMaxWidth(),
-                                label = { Text(stringResource(R.string.recipient)) },
-                                placeholder = { Text("name@example.com") },
-                                isError = uiState.errors["email"] != null,
-                                supportingText = {
-                                    Text(
-                                        text = uiState.errors["email"]?.let { stringResource(it) }
-                                            ?: stringResource(R.string.field_help_email_recipient)
-                                    )
-                                },
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                                shape = MaterialTheme.shapes.medium
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            OutlinedTextField(
-                                value = uiState.emailSubject,
-                                onValueChange = viewModel::onEmailSubjectChanged,
-                                modifier = Modifier.fillMaxWidth(),
-                                label = { Text(stringResource(R.string.subject)) },
-                                placeholder = { Text("Hello!") },
-                                shape = MaterialTheme.shapes.medium
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            OutlinedTextField(
-                                value = uiState.emailBody,
-                                onValueChange = viewModel::onEmailBodyChanged,
-                                modifier = Modifier.fillMaxWidth(),
-                                label = { Text(stringResource(R.string.body)) },
-                                placeholder = { Text("This is the message body.") },
-                                supportingText = { Text(stringResource(R.string.field_help_email_body)) },
-                                shape = MaterialTheme.shapes.medium,
-                                minLines = 3
-                            )
-                        }
-                        QrTypeEnum.PHONE -> {
-                            OutlinedTextField(
-                                value = uiState.phoneNumber,
-                                onValueChange = viewModel::onPhoneNumberChanged,
-                                modifier = Modifier.fillMaxWidth(),
-                                label = { Text(stringResource(R.string.phone)) },
-                                placeholder = { Text("+49 123 456 7890") },
-                                isError = uiState.errors["phone"] != null,
-                                supportingText = {
-                                    Text(
-                                        text = uiState.errors["phone"]?.let { stringResource(it) }
-                                            ?: stringResource(R.string.field_help_phone)
-                                    )
-                                },
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                                shape = MaterialTheme.shapes.medium
-                            )
+
+                                    ExposedDropdownMenu(
+                                        expanded = wifiEncryptionExpanded,
+                                        onDismissRequest = { wifiEncryptionExpanded = false }
+                                    ) {
+                                        listOf(
+                                            stringResource(R.string.wifi_encryption_wpa),
+                                            stringResource(R.string.wifi_encryption_wpa2),
+                                            stringResource(R.string.wifi_encryption_wep),
+                                            stringResource(R.string.wifi_encryption_none)
+                                        ).forEach { option ->
+                                            DropdownMenuItem(
+                                                text = { Text(option) },
+                                                onClick = {
+                                                    wifiEncryptionExpanded = false
+                                                    viewModel.onWifiEncryptionChanged(option)
+                                                },
+                                                contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                            QrTypeEnum.CONTACT -> {
+                                OutlinedTextField(
+                                    value = uiState.contactFirstName,
+                                    onValueChange = viewModel::onContactFirstNameChanged,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    label = { Text(stringResource(R.string.first_name)) },
+                                    placeholder = { Text("Max") },
+                                    supportingText = { Text(stringResource(R.string.field_help_contact_name)) },
+                                    shape = MaterialTheme.shapes.medium
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                OutlinedTextField(
+                                    value = uiState.contactLastName,
+                                    onValueChange = viewModel::onContactLastNameChanged,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    label = { Text(stringResource(R.string.last_name)) },
+                                    placeholder = { Text("Mustermann") },
+                                    shape = MaterialTheme.shapes.medium
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                OutlinedTextField(
+                                    value = uiState.contactPhone,
+                                    onValueChange = viewModel::onContactPhoneChanged,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    label = { Text(stringResource(R.string.phone)) },
+                                    placeholder = { Text("+49 123 456789") },
+                                    isError = uiState.errors["contactPhone"] != null,
+                                    supportingText = {
+                                        Text(
+                                            text = uiState.errors["contactPhone"]?.let { stringResource(it) }
+                                                ?: stringResource(R.string.field_help_phone)
+                                        )
+                                    },
+                                    shape = MaterialTheme.shapes.medium
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                OutlinedTextField(
+                                    value = uiState.contactEmail,
+                                    onValueChange = viewModel::onContactEmailChanged,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    label = { Text(stringResource(R.string.email)) },
+                                    placeholder = { Text("max@example.com") },
+                                    isError = uiState.errors["contactEmail"] != null,
+                                    supportingText = {
+                                        Text(
+                                            text = uiState.errors["contactEmail"]?.let { stringResource(it) }
+                                                ?: stringResource(R.string.field_help_email_recipient)
+                                        )
+                                    },
+                                    shape = MaterialTheme.shapes.medium
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                OutlinedTextField(
+                                    value = uiState.contactOrg,
+                                    onValueChange = viewModel::onContactOrgChanged,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    label = { Text(stringResource(R.string.organization)) },
+                                    placeholder = { Text("Google") },
+                                    shape = MaterialTheme.shapes.medium
+                                )
+                            }
+                            QrTypeEnum.EMAIL -> {
+                                OutlinedTextField(
+                                    value = uiState.emailRecipient,
+                                    onValueChange = viewModel::onEmailRecipientChanged,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    label = { Text(stringResource(R.string.recipient)) },
+                                    placeholder = { Text("name@example.com") },
+                                    isError = uiState.errors["email"] != null,
+                                    supportingText = {
+                                        Text(
+                                            text = uiState.errors["email"]?.let { stringResource(it) }
+                                                ?: stringResource(R.string.field_help_email_recipient)
+                                        )
+                                    },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                                    shape = MaterialTheme.shapes.medium
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                OutlinedTextField(
+                                    value = uiState.emailSubject,
+                                    onValueChange = viewModel::onEmailSubjectChanged,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    label = { Text(stringResource(R.string.subject)) },
+                                    placeholder = { Text("Hello!") },
+                                    shape = MaterialTheme.shapes.medium
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                OutlinedTextField(
+                                    value = uiState.emailBody,
+                                    onValueChange = viewModel::onEmailBodyChanged,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    label = { Text(stringResource(R.string.body)) },
+                                    placeholder = { Text("This is the message body.") },
+                                    supportingText = { Text(stringResource(R.string.field_help_email_body)) },
+                                    shape = MaterialTheme.shapes.medium,
+                                    minLines = 3
+                                )
+                            }
+                            QrTypeEnum.PHONE -> {
+                                OutlinedTextField(
+                                    value = uiState.phoneNumber,
+                                    onValueChange = viewModel::onPhoneNumberChanged,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    label = { Text(stringResource(R.string.phone)) },
+                                    placeholder = { Text("+49 123 456 7890") },
+                                    isError = uiState.errors["phone"] != null,
+                                    supportingText = {
+                                        Text(
+                                            text = uiState.errors["phone"]?.let { stringResource(it) }
+                                                ?: stringResource(R.string.field_help_phone)
+                                        )
+                                    },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                                    shape = MaterialTheme.shapes.medium
+                                )
+                            }
+                            QrTypeEnum.BARCODE -> {
+                                OutlinedTextField(
+                                    value = uiState.inputText,
+                                    onValueChange = viewModel::onTextChanged,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    label = { Text(stringResource(R.string.enter_barcode)) },
+                                    placeholder = { Text("123456789012") },
+                                    isError = uiState.errors["barcode"] != null,
+                                    supportingText = {
+                                        Text(
+                                            text = uiState.errors["barcode"]?.let { stringResource(it) }
+                                                ?: TextHelper.getBarcodeHint(context, uiState.barcodeFormat)
+                                        )
+                                    },
+                                    shape = MaterialTheme.shapes.medium
+                                )
+                            }
                         }
                     }
                 }
-            }
-            
-            Spacer(modifier = Modifier.height(24.dp))
-            
-            uiState.qrBitmap?.let { bitmap ->
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Card(
-                        elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color.White),
-                        shape = MaterialTheme.shapes.extraLarge
-                    ) {
-                        Image(
-                            bitmap = bitmap.asImageBitmap(),
-                            contentDescription = stringResource(R.string.generated_qr_code),
-                            modifier = Modifier
-                                .size(320.dp)
-                                .padding(24.dp)
+                
+                Spacer(modifier = Modifier.height(24.dp))
+                
+                uiState.qrBitmap?.let { bitmap ->
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Card(
+                            elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
+                            colors = CardDefaults.cardColors(containerColor = Color.White),
+                            shape = MaterialTheme.shapes.extraLarge
+                        ) {
+                            Image(
+                                bitmap = bitmap.asImageBitmap(),
+                                contentDescription = stringResource(R.string.generated_qr_code),
+                                modifier = Modifier
+                                    .size(320.dp)
+                                    .padding(24.dp)
+                            )
+                        }
+                        
+                        Spacer(modifier = Modifier.height(24.dp))
+                        
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Button(
+                                onClick = {
+                                    val saved = QrImageExporter.saveToGallery(context, bitmap)
+                                    coroutineScope.launch {
+                                        snackbarHostState.showSnackbar(
+                                            if (saved) context.getString(R.string.qr_saved) else context.getString(R.string.backup_error)
+                                        )
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = MaterialTheme.shapes.medium
+                            ) {
+                                Icon(Icons.Default.Download, contentDescription = null)
+                                Spacer(Modifier.width(8.dp))
+                                Text(stringResource(R.string.save_gallery))
+                            }
+                            OutlinedButton(
+                                onClick = { QrImageExporter.share(context, bitmap) },
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = MaterialTheme.shapes.medium
+                            ) {
+                                Icon(Icons.Default.Share, contentDescription = null)
+                                Spacer(Modifier.width(8.dp))
+                                Text(stringResource(R.string.share))
+                            }
+                        }
+                    }
+                } ?: Box(
+                    modifier = Modifier
+                        .size(280.dp)
+                        .background(
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                            shape = MaterialTheme.shapes.extraLarge
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(
+                            imageVector = if (uiState.selectedCategory == GeneratorCategory.QR) Icons.Default.QrCode else Icons.Default.ViewColumn,
+                            contentDescription = null,
+                            modifier = Modifier.size(48.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            text = stringResource(R.string.ready_to_generate),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    
-                    Spacer(modifier = Modifier.height(24.dp))
-                    
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Button(
-                            onClick = {
-                                val saved = QrImageExporter.saveToGallery(context, bitmap)
-                                coroutineScope.launch {
-                                    snackbarHostState.showSnackbar(
-                                        if (saved) context.getString(R.string.qr_saved) else context.getString(R.string.backup_error)
-                                    )
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = MaterialTheme.shapes.medium
-                        ) {
-                            Icon(Icons.Default.Download, contentDescription = null)
-                            Spacer(Modifier.width(8.dp))
-                            Text(stringResource(R.string.save_gallery))
-                        }
-                        OutlinedButton(
-                            onClick = { QrImageExporter.share(context, bitmap) },
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = MaterialTheme.shapes.medium
-                        ) {
-                            Icon(Icons.Default.Share, contentDescription = null)
-                            Spacer(Modifier.width(8.dp))
-                            Text(stringResource(R.string.share))
-                        }
-                    }
                 }
-            } ?: Box(
-                modifier = Modifier
-                    .size(280.dp)
-                    .background(
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                        shape = MaterialTheme.shapes.extraLarge
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(
-                        Icons.Default.QrCode,
-                        contentDescription = null,
-                        modifier = Modifier.size(48.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        text = stringResource(R.string.ready_to_generate),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                
+                Spacer(modifier = Modifier.height(32.dp))
             }
-            
-            Spacer(modifier = Modifier.height(32.dp))
+
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp)
+            )
         }
-    }
     }
 }

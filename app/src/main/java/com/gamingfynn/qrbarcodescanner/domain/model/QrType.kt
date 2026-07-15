@@ -1,5 +1,7 @@
 package com.gamingfynn.qrbarcodescanner.domain.model
 
+import com.google.zxing.BarcodeFormat
+
 sealed class QrType {
     data class Text(val content: String) : QrType()
     data class Url(val url: String) : QrType()
@@ -25,5 +27,10 @@ sealed class QrType {
 
     data class Phone(
         val number: String
+    ) : QrType()
+
+    data class Barcode(
+        val content: String,
+        val format: BarcodeFormat
     ) : QrType()
 }

@@ -2,7 +2,7 @@
     <string name="app_name">QR &amp; Barcode Scanner</string>
     <string name="scanner">Scanner</string>
     <string name="history">Verlauf</string>
-    <string name="generator">QR erstellen</string>
+    <string name="generator">Erstellen</string>
     <string name="settings">Einstellungen</string>
 
     <string name="scan_result">Ergebnis</string>
@@ -40,6 +40,7 @@
     <string name="type">Typ</string>
     <string name="type_select">Typ auswählen</string>
     <string name="generator_description">Erstelle einen QR-Code für Text, URL, WLAN, Kontakte, E-Mail oder Telefonnummern. Wähle oben den Typ aus und gib die benötigten Daten ein.</string>
+    <string name="barcode_description">Erstelle einen Barcode, indem du ein Format auswählst und die Daten unten eingibst.</string>
     <string name="field_help_text">Gib den Text ein, der im QR-Code enthalten sein soll.</string>
     <string name="field_help_url">Gib eine Webadresse ein (z. B. google.de oder https://example.com).</string>
     <string name="field_help_wifi">Gib den WLAN-Netzwerknamen (SSID) ein.</string>
@@ -47,6 +48,11 @@
     <string name="field_help_email_body">Füge einen kurzen Text hinzu (optional).</string>
     <string name="field_help_phone">Gib die Telefonnummer ein (z. B. +49 123 456789).</string>
     <string name="field_help_contact_name">Gib den Namen des Kontakts ein.</string>
+    <string name="barcode">Barcode</string>
+    <string name="qr_code">QR-Code</string>
+    <string name="enter_barcode">Daten eingeben</string>
+    <string name="barcode_format">Format</string>
+    <string name="error_invalid_barcode">Ungültige Daten für das gewählte Format</string>
     <string name="wifi_encryption_wpa">WPA</string>
     <string name="wifi_encryption_wpa2">WPA2</string>
     <string name="wifi_encryption_wep">WEP</string>
@@ -118,4 +124,9 @@
     <string name="error_invalid_phone">Ungültige Telefonnummer</string>
     <string name="error_invalid_email">Ungültige E-Mail-Adresse</string>
     <string name="error_field_required">Dieses Feld ist erforderlich</string>
+    <string name="field_help_ean13">Gib 13 Ziffern ein</string>
+    <string name="field_help_ean8">Gib 8 Ziffern ein</string>
+    <string name="field_help_upca">Gib 12 Ziffern ein</string>
+    <string name="field_help_alphanumeric">Gib alphanumerische Daten ein</string>
+    <string name="field_help_barcode_default">Gib Daten für das gewählte Format ein</string>
 </resources>
