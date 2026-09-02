@@ -92,6 +92,10 @@ fun CameraPreview(
                 } else {
                     CameraSelector.DEFAULT_BACK_CAMERA
                 }
+                if (!cameraProvider.hasCamera(cameraSelector)) {
+                    imageAnalysis.clearAnalyzer()
+                    return@addListener
+                }
 
                 imageAnalysis.setAnalyzer(cameraExecutor) { imageProxy ->
                     if (isDisposed.get()) {
@@ -173,8 +177,7 @@ fun CameraPreview(
                     Log.e("CameraPreview", "Camera unbind failed", e)
                 }
             }
-
-            cameraExecutor.shutdown()
+            cameraExecutor.shutdownNow()
             barcodeScanner.close()
         }
     }

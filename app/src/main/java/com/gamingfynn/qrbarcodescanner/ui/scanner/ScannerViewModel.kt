@@ -227,6 +227,11 @@ class ScannerViewModel @Inject constructor(
         _uiState.update { it.copy(zoomRatio = ratio) }
     }
 
+    override fun onCleared() {
+        barcodeScanner.close()
+        super.onCleared()
+    }
+
     private fun playFeedback(settings: ScanSettings) {
         if (settings.hapticFeedback) {
             val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
