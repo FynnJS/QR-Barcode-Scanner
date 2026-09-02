@@ -240,7 +240,10 @@ class GeneratorViewModel @Inject constructor() : ViewModel() {
         _uiState.update { it.copy(barcodeFormat = format, errors = emptyMap()) }
     }
 
+    private var generationToken = 0L
+
     private fun generateQr(state: GeneratorUiState) {
+        val token = ++generationToken
         viewModelScope.launch(Dispatchers.Default) {
             val qrType = when (state.selectedType) {
                 QrTypeEnum.TEXT -> QrType.Text(state.inputText)
@@ -262,7 +265,9 @@ class GeneratorViewModel @Inject constructor() : ViewModel() {
                 isDots = false,
                 errorCorrectionLevel = ErrorCorrectionLevel.M
             )
-            _uiState.update { it.copy(qrBitmap = bitmap) }
+            if (token == generationToken) {
+                _uiState.update { it.copy(qrBitmap = bitmap) }
+            }
         }
     }
 }
