@@ -55,38 +55,12 @@ class UpdateManager @Inject constructor(
                 val url = "https://api.github.com/repos/$GITHUB_OWNER/$GITHUB_REPO/releases/latest"
                 val request = Request.Builder().url(url).build()
                 val response = client.newCall(request).execute()
-                if (!response.isSuccessful) return@withContext null
+                response.use {
+                    if (!it.isSuccessful) return@withContext null
+                    val responseBody = it.body?.string() ?: return@withContext null
 
-                val responseBody = response.body?.string() ?: return@withContext null
-                val json = JSONObject(responseBody)
-                
-                val latestTag = json.getString("tag_name").trim()
-                val latestVersion = latestTag.removePrefix("v").trim()
-                val currentVersion = currentVersionName.trim()
-                
-                if (!isNewerVersion(currentVersion, latestVersion)) return@withContext null
-
-                val assets = json.getJSONArray("assets")
-                var downloadUrl: String? = null
-                for (i in 0 until assets.length()) {
-                    val asset = assets.getJSONObject(i)
-                    if (asset.getString("name").endsWith(".apk")) {
-                        downloadUrl = asset.getString("browser_download_url")
-                        break
-                    }
+                    return@withContext parseUpdateResponse(responseBody, currentVersionName)
                 }
-                
-                if (downloadUrl != null) {
-                    val releaseNotes = json.optString("body", "")
-                    val localizedNotes = parseLocalizedReleaseNotes(releaseNotes)
-                    UpdateInfo(
-                        versionName = latestVersion,
-                        downloadUrl = downloadUrl,
-                        releaseNotes = releaseNotes,
-                        releaseNotesDe = localizedNotes["de"],
-                        releaseNotesEn = localizedNotes["en"]
-                    )
-                } else null
             } catch (e: Exception) {
                 e.printStackTrace()
                 null
@@ -127,6 +101,24 @@ class UpdateManager @Inject constructor(
         }
     }
 
+    private fun parseUpdateResponse(responseBody: String, currentVersionName: String): UpdateInfo? {
+        val json = JSONObject(responseBody)
+        val latestTag = json.getString("tag_name").trim()
+        val latestVersion = latestTag.removePrefix("v").trim()
+        if (!isNewerVersion(currentVersionName.trim(), latestVersion)) return null
+        val assets = json.optJSONArray("assets") ?: return null
+        val downloadUrl = (0 until assets.length())
+            .asSequence()
+            .map { assets.getJSONObject(it) }
+            .firstOrNull { it.optString("name").endsWith(".apk", ignoreCase = true) }
+            ?.optString("browser_download_url")
+            ?.takeIf { it.isNotBlank() }
+            ?: return null
+        val releaseNotes = json.optString("body", "")
+        val localizedNotes = parseLocalizedReleaseNotes(releaseNotes)
+        return UpdateInfo(latestVersion, downloadUrl, releaseNotes, localizedNotes["de"], localizedNotes["en"])
+    }
+
     private fun installApk(file: File) {
         try {
             // Use the correct authority as defined in AndroidManifest.xml
@@ -140,7 +132,7 @@ class UpdateManager @Inject constructor(
             }
             context.startActivity(intent)
         } catch (e: Exception) {
-            e.printStackTrace()
+            throw e
         }
     }
 
