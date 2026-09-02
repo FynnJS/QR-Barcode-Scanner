@@ -88,7 +88,7 @@ fun HistoryScreen(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         IconButton(onClick = viewModel::clearSelection) {
-                            Icon(Icons.Default.Close, contentDescription = "Cancel")
+                            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.cancel))
                         }
                         Text(
                             text = "${uiState.selectedIds.size} ${stringResource(R.string.items_selected)}",
@@ -98,16 +98,16 @@ fun HistoryScreen(
                     }
                     Row {
                         IconButton(onClick = { ExportManager.exportToCsv(context, uiState.scans.filter { uiState.selectedIds.contains(it.id) }) }) {
-                            Icon(Icons.Default.Share, contentDescription = "Export Selected")
+                            Icon(Icons.Default.Share, contentDescription = stringResource(R.string.export_selected))
                         }
                         IconButton(onClick = viewModel::favoriteSelected) {
-                            Icon(Icons.Default.Star, contentDescription = "Favorite Selected")
+                            Icon(Icons.Default.Star, contentDescription = stringResource(R.string.favorite_selected))
                         }
                         IconButton(onClick = {
                             isDeleteAll = false
                             showDeleteConfirmation = true
                         }) {
-                            Icon(Icons.Default.Delete, contentDescription = "Delete Selected", tint = MaterialTheme.colorScheme.error)
+                            Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.delete_selected), tint = MaterialTheme.colorScheme.error)
                         }
                     }
                 }
@@ -126,16 +126,16 @@ fun HistoryScreen(
                     )
                     Row {
                         IconButton(onClick = { showStats = true }) {
-                            Icon(Icons.Default.BarChart, contentDescription = "Statistics")
+                            Icon(Icons.Default.BarChart, contentDescription = stringResource(R.string.statistics))
                         }
                         IconButton(onClick = { ExportManager.exportToCsv(context, uiState.scans) }) {
-                            Icon(Icons.Default.Share, contentDescription = "Export")
+                            Icon(Icons.Default.Share, contentDescription = stringResource(R.string.export_scans))
                         }
                         IconButton(onClick = {
                             isDeleteAll = true
                             showDeleteConfirmation = true
                         }) {
-                            Icon(Icons.Default.DeleteSweep, contentDescription = "Clear History")
+                            Icon(Icons.Default.DeleteSweep, contentDescription = stringResource(R.string.delete_all))
                         }
                     }
                 }
@@ -165,13 +165,13 @@ fun HistoryScreen(
                     FilterChip(
                         selected = uiState.selectedCategory == null,
                         onClick = { viewModel.onCategorySelected(null) },
-                        label = { Text("Alle") }
+                        label = { Text(stringResource(R.string.all)) }
                     )
                     
                     FilterChip(
                         selected = uiState.showOnlyFavorites,
                         onClick = viewModel::toggleFavoritesFilter,
-                        label = { Text("Favoriten") },
+                        label = { Text(stringResource(R.string.favorites)) },
                         leadingIcon = { Icon(Icons.Default.Star, contentDescription = null, modifier = Modifier.size(18.dp)) }
                     )
 
@@ -331,19 +331,19 @@ fun HistoryItem(
                 IconButton(onClick = onEditNote) {
                     Icon(
                         imageVector = if (scan.note.isNullOrBlank()) Icons.AutoMirrored.Filled.NoteAdd else Icons.Default.EditNote,
-                        contentDescription = "Edit Note",
+                        contentDescription = stringResource(R.string.edit_note),
                         tint = MaterialTheme.colorScheme.outline
                     )
                 }
                 IconButton(onClick = onToggleFavorite) {
                     Icon(
                         imageVector = if (scan.isFavorite) Icons.Default.Star else Icons.Default.StarOutline,
-                        contentDescription = "Favorite",
+                        contentDescription = stringResource(R.string.favorites),
                         tint = if (scan.isFavorite) Color(0xFFFFB300) else MaterialTheme.colorScheme.outline
                     )
                 }
                 IconButton(onClick = onDelete) {
-                    Icon(Icons.Default.Clear, contentDescription = "Delete", tint = MaterialTheme.colorScheme.outline)
+                    Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.delete), tint = MaterialTheme.colorScheme.outline)
                 }
             }
         },
@@ -388,7 +388,7 @@ fun ScanDetailDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("OK")
+                Text(stringResource(R.string.ok))
             }
         }
     )
@@ -416,7 +416,7 @@ fun NoteDialog(
         },
         confirmButton = {
             TextButton(onClick = { onSave(text) }) {
-                Text("Speichern")
+                Text(stringResource(R.string.save))
             }
         },
         dismissButton = {
@@ -458,7 +458,7 @@ fun StatisticsDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text("OK")
+                Text(stringResource(R.string.ok))
             }
         }
     )
@@ -476,7 +476,7 @@ fun EmptyHistoryState() {
             )
             Spacer(Modifier.height(16.dp))
             Text(
-                "Kein Verlauf gefunden",
+                stringResource(R.string.no_scans),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.outline
             )

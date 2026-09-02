@@ -1,6 +1,24 @@
 <resources>
     <string name="app_name">QR Scanner</string>
     <string name="scanner">Scanner</string>
+    <string name="all">All</string>
+    <string name="favorites">Favorites</string>
+    <string name="save">Save</string>
+    <string name="ok">OK</string>
+    <string name="export_scans">Export scans</string>
+    <string name="export_selected">Export selected scans</string>
+    <string name="favorite_selected">Favorite selected scans</string>
+    <string name="delete_selected">Delete selected scans</string>
+    <string name="action_unavailable">No compatible app is available for this action.</string>
+    <string name="camera_permission_title">Camera permission required</string>
+    <string name="camera_permission_message">Camera access is needed to scan QR codes and barcodes.</string>
+    <string name="request_permission">Request permission</string>
+    <string name="open_settings">Open settings</string>
+    <string name="batch_mode">Batch mode</string>
+    <string name="private_mode_short">Private</string>
+    <string name="batch_scans_saved">%1$d scans saved</string>
+    <string name="switch_camera">Switch camera</string>
+    <string name="toggle_torch">Toggle flashlight</string>
     <string name="history">History</string>
     <string name="generator">Create</string>
     <string name="settings">Settings</string>
