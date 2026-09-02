@@ -1,5 +1,6 @@
 package com.gamingfynn.qrbarcodescanner.util
 
+import android.net.Uri
 import com.gamingfynn.qrbarcodescanner.domain.model.ScanCategory
 import com.gamingfynn.qrbarcodescanner.domain.model.ScanContent
 
@@ -42,9 +43,10 @@ object ContentParser {
     private fun parseEmail(rawValue: String): ScanContent.Email {
         return if (rawValue.startsWith("mailto:", true)) {
             val address = rawValue.substringAfter("mailto:").substringBefore("?")
-            val subject = rawValue.substringAfter("subject=", "").substringBefore("&")
-            val body = rawValue.substringAfter("body=", "").substringBefore("&")
-            ScanContent.Email(address, subject.ifEmpty { null }, body.ifEmpty { null })
+            val uri = Uri.parse(rawValue)
+            val subject = uri.getQueryParameter("subject")
+            val body = uri.getQueryParameter("body")
+            ScanContent.Email(address, subject, body)
         } else {
             val address = rawValue.substringAfter("TO:", "").substringBefore(";")
             val subject = rawValue.substringAfter("SUB:", "").substringBefore(";")
