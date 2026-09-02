@@ -1,0 +1,72 @@
+# QR & Barcode Scanner
+
+A privacy-first Android app for scanning, generating, storing, exporting, and acting on QR codes and barcodes.
+
+## Highlights
+
+- Live QR/barcode scanning with CameraX and ML Kit
+- Gallery image scanning
+- QR generation for text, URLs, Wi-Fi, contacts, email, and phone numbers
+- Barcode generation for common linear formats
+- Searchable history with favorites, notes, filters, sorting, bulk actions, and CSV export
+- Private mode, duplicate protection, scan feedback, and automatic cleanup
+- JSON backup and restore
+- PNG save/share for generated codes
+- Optional GitHub release update checks
+- English and German UI
+- Light, dark, and optional Android Dynamic Color themes
+
+## Requirements
+
+- Android Studio with a Java 17 JDK
+- Android SDK 35
+- Minimum Android version: 8.0 (API 26)
+
+The project uses Kotlin 2.x, Jetpack Compose, Material 3, Hilt, Room, DataStore, CameraX, ML Kit, ZXing, and OkHttp.
+
+## Build and test
+
+From the repository root:
+
+```bash
+./gradlew testDebugUnitTest
+./gradlew assembleDebug
+```
+
+On Windows, use `gradlew.bat` instead of `./gradlew`.
+
+The debug APK is generated under `app/build/outputs/apk/debug/`.
+
+## Architecture
+
+- `ui/` contains Compose screens, reusable components, and the theme system.
+- `data/` contains Room persistence, DataStore settings, and repositories.
+- `domain/` contains models used by the UI and data layers.
+- `util/` contains parsing, QR generation, export/backup, locale, and update helpers.
+- Hilt supplies shared dependencies. ViewModels own screen state and asynchronous work.
+
+CameraX owns the camera lifecycle. ML Kit performs decoding, while ZXing is used for generation. Scan callbacks are throttled and persistence is dispatched away from the main thread.
+
+## Privacy and data
+
+Scan history is stored locally in the app database. Private mode prevents newly scanned values from being saved. Backups and exports are user-triggered and are written to the app cache before Android's share sheet is opened. The app only uses network access for the optional GitHub update check and download flow.
+
+Camera access is required for live scanning. Gallery scanning uses Android's document/media picker and does not require broad storage access.
+
+## Update flow
+
+The app checks the latest GitHub release once per app session. A release is considered applicable only when it has a newer semantic version and an APK asset. Required updates are shown in-app and can be downloaded through the Android package installer. Android may require enabling installs from this source.
+
+## Troubleshooting
+
+- **Camera unavailable:** verify the camera permission and that another app is not using the camera.
+- **No code found in an image:** use a sharp, well-lit image with sufficient contrast and a complete code visible.
+- **Sharing fails:** confirm that a compatible mail, storage, or sharing app is installed.
+- **Update cannot install:** enable permission to install unknown apps for this application, then retry.
+- **Build issues:** use Java 17 and run `./gradlew clean` only when normal incremental builds are insufficient.
+
+## Contribution and maintenance
+
+Keep user-facing strings localization-friendly and preserve safe Room migrations. Any scanner, navigation, persistence, or update change should be checked for lifecycle and error-handling regressions.
+
+`README.md` and `AGENTS.md` are living project documents and must be kept current whenever architecture, behavior, workflows, or recurring pitfalls change.

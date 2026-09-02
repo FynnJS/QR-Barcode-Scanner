@@ -52,6 +52,7 @@ The **QR & Barcode Scanner** is a modern Android application for scanning, gener
 - **Backup/Restore:** Supports scan history import/export.
 
 ## Developer & Agent Guidelines
+0. **Living documentation:** Keep both `README.md` and `AGENTS.md` up to date at all times. Any change to architecture, behavior, workflows, build requirements, release/update behavior, or recurring pitfalls must update the relevant documentation in the same change.
 1. **Read this file first:** Before changing code, read `Agents.md` and follow the project-specific guidance in it.
 2. **Respect existing work:** The worktree may contain user changes. Do not revert, overwrite, or clean up unrelated changes unless the user explicitly asks for it.
 3. **Build Integrity:** After every modification, a full build check must be performed to ensure no errors were introduced. Use `./gradlew assembleDebug` on Unix-like shells or `.\gradlew.bat assembleDebug` on Windows.
@@ -69,6 +70,7 @@ The **QR & Barcode Scanner** is a modern Android application for scanning, gener
 14. **Verification Notes:** When finalizing work, report what was changed, what build/test command was run, and provide a summary of the changes for the user's manual commit. **The suggested commit message must summarize all changes made since the last actual commit in the repository, not just the changes from the last prompt.**
 
 ## Standard Agent Workflow
+0. Read and update `README.md` and `AGENTS.md` whenever the task changes documented behavior, architecture, setup, or recurring pitfalls.
 1. Inspect the current worktree with `git status --short`.
 2. Read the files relevant to the request before editing.
 3. Make narrowly scoped changes that match the existing architecture and style.
@@ -92,3 +94,6 @@ The **QR & Barcode Scanner** is a modern Android application for scanning, gener
 - Live scan callbacks must not run heavy work on the main thread. Keep ML Kit result listeners on the camera analyzer executor, gate accepted scans atomically, cache scanner settings from DataStore, and move feedback/database work off the UI thread.
 - Generated QR export/share flows should keep working without requiring broad storage permissions.
 - Existing users may already have older Room schemas. Database changes need migration coverage.
+- External intents and Android share/install flows may have no compatible handler; always fail gracefully with localized feedback.
+- Generated bitmap work can finish out of order after rapid input changes; only publish results that match the latest generation request.
+- Calendar-based history filters should use local day boundaries rather than fixed millisecond windows.
