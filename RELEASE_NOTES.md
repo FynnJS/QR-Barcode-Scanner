@@ -1,5 +1,24 @@
 # QR & Barcode Scanner - Release Notes
 
+## [1.2.1] - 2026-09-02
+### Changed
+- **Visual identity:** Replaced the generic Material appearance with a distinctive neon-night scanner design.
+- **Design system:** Added deep-space surfaces, electric cyan/violet accents, custom rounded shapes, stronger navigation states, and atmospheric gradients.
+- **Scanner experience:** Added a glowing animated scan reticle with pulsing frame and gradient laser line.
+- **Navigation:** Added a darker immersive navigation bar with a clear cyan active-state indicator.
+
+### Fixed
+- **Scanner stability:** Improved CameraX cleanup, camera availability handling, and ML Kit resource release.
+- **External actions:** URL, email, phone, contact, sharing, export, and settings actions now fail gracefully when no compatible handler exists.
+- **Parsing:** Improved `mailto:` query parameter decoding.
+- **History filters:** Date filters now use local calendar-day boundaries.
+- **Generator responsiveness:** Prevented stale QR bitmap results after rapid input changes.
+- **Localization:** Added localized scanner controls, permission text, history actions, and accessibility labels.
+
+### Documentation
+- Added a complete project README with setup, architecture, privacy, update flow, and troubleshooting guidance.
+- Updated agent documentation and maintenance rules.
+
 ## [1.2.0] - 2026-07-02
 ### Added
 - **Barcode Generation:** Support for creating linear barcodes (CODE_128, CODE_39, EAN_13, EAN_8, UPC_A, ITF, CODABAR).

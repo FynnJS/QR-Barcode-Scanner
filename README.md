@@ -2,6 +2,8 @@
 
 A privacy-first Android app for scanning, generating, storing, exporting, and acting on QR codes and barcodes.
 
+Current release: **1.2.1** (`versionCode 13`).
+
 ## Highlights
 
 - Live QR/barcode scanning with CameraX and ML Kit
@@ -15,6 +17,7 @@ A privacy-first Android app for scanning, generating, storing, exporting, and ac
 - Optional GitHub release update checks
 - English and German UI
 - Light, dark, and optional Android Dynamic Color themes
+- Neon-night visual identity with deep-space surfaces, cyan/violet signal accents, glowing scan reticle, and immersive navigation
 
 ## Requirements
 

@@ -21,7 +21,7 @@ The **QR & Barcode Scanner** is a modern Android application for scanning, gener
 - **Networking:** OkHttp 4.12.0
 - **Java Toolchain:** Java 17 via `kotlin { jvmToolchain(17) }`
 - **Application ID / Namespace:** `com.gamingfynn.qrbarcodescanner`
-- **Current Version:** `versionCode 12`, `versionName 1.2.0`
+- **Current Version:** `versionCode 13`, `versionName 1.2.1`
 
 ## Project Structure
 - `ui/`: Contains Compose screens and components (Scanner, Generator, History, Settings).
@@ -39,6 +39,7 @@ The **QR & Barcode Scanner** is a modern Android application for scanning, gener
 - OkHttp is used by the update flow. Keep network behavior resilient and avoid blocking UI code.
 - Edge-to-edge behavior and system bars are part of the app experience. UI changes must be checked for status bar and navigation bar overlap.
 - The project intentionally uses the Kotlin Compose Compiler Plugin and Kotlin 2.x conventions. Do not reintroduce legacy `kotlinOptions`; use the top-level `kotlin {}` block and Java/Kotlin toolchains.
+- The visual system uses a distinctive neon-night scanner language: deep-space surfaces, cyan/violet signal accents, custom rounded shapes, atmospheric gradients, and an animated scan reticle. Preserve this identity when adding UI.
 
 ## Core Features
 - **Scanner:** Real-time scanning using ML Kit and CameraX.
@@ -80,7 +81,7 @@ The **QR & Barcode Scanner** is a modern Android application for scanning, gener
 7. Summarize the result, including build status and a suggested commit message for the user. **The commit message must reflect all changes since the last Git commit, encompassing the entire task/feature progress.**
 
 ## Versioning & Release Notes
-- The Android version is defined in `app/build.gradle.kts` via `versionCode` and `versionName`.
+- The Android version is defined in `app/build.gradle.kts` via `versionCode` and `versionName`. The current release is `versionCode 13`, `versionName 1.2.1`.
 - Every release/version bump must update `RELEASE_NOTES.md` with a new top entry.
 - Keep release notes concise, user-readable, and grouped by sections such as `Added`, `Changed`, `Fixed`, or `Technical`.
 - Do not remove historical release notes.
