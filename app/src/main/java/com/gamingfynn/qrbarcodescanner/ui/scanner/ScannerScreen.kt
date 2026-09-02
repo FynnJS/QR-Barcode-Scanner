@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import android.widget.Toast
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.gamingfynn.qrbarcodescanner.MainViewModel
 import com.gamingfynn.qrbarcodescanner.R
@@ -43,11 +44,11 @@ fun ScannerScreen(
     mainViewModel: MainViewModel
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    val mainUiState by mainViewModel.uiState.collectAsState()
     val cameraPermissionState = rememberPermissionState(Manifest.permission.CAMERA)
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     val noQrLabel = stringResource(R.string.no_qr_found)
+    val actionUnavailableLabel = stringResource(R.string.action_unavailable)
 
     val galleryLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia(),
@@ -90,7 +91,7 @@ fun ScannerScreen(
                     FilterChip(
                         selected = uiState.isBatchMode,
                         onClick = viewModel::toggleBatchMode,
-                        label = { Text("Batch Mode", color = Color.White) },
+                        label = { Text(stringResource(R.string.batch_mode), color = Color.White) },
                         leadingIcon = {
                             Icon(
                                 imageVector = if (uiState.isBatchMode) Icons.Default.Layers else Icons.Default.LayersClear,
@@ -99,7 +100,9 @@ fun ScannerScreen(
                             )
                         },
                         colors = FilterChipDefaults.filterChipColors(
-                            containerColor = Color.Black.copy(alpha = 0.5f),
+                            containerColor = Color(0xB30A1722),
+                            labelColor = Color.White,
+                            iconColor = Color.White,
                             selectedContainerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.8f)
                         ),
                         border = null
@@ -107,9 +110,13 @@ fun ScannerScreen(
                     if (uiState.isPrivateMode) {
                         AssistChip(
                             onClick = {},
-                            label = { Text("Privat", color = Color.White) },
+                            label = { Text(stringResource(R.string.private_mode_short), color = Color.White) },
                             leadingIcon = { Icon(Icons.Default.VisibilityOff, contentDescription = null, tint = Color.White) },
-                            colors = AssistChipDefaults.assistChipColors(containerColor = Color.Black.copy(alpha = 0.5f)),
+                            colors = AssistChipDefaults.assistChipColors(
+                                containerColor = Color(0xB30A1722),
+                                labelColor = Color.White,
+                                leadingIconContentColor = Color.White
+                            ),
                             border = null
                         )
                     }
@@ -122,10 +129,11 @@ fun ScannerScreen(
                             galleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                         },
                         colors = IconButtonDefaults.iconButtonColors(
-                            containerColor = Color.Black.copy(alpha = 0.5f)
+                            containerColor = Color(0xB30A1722),
+                            contentColor = Color.White
                         )
                     ) {
-                        Icon(Icons.Default.PhotoLibrary, contentDescription = "Gallery", tint = Color.White)
+                        Icon(Icons.Default.PhotoLibrary, contentDescription = stringResource(R.string.gallery), tint = Color.White)
                     }
                     
                     Spacer(Modifier.width(8.dp))
@@ -134,10 +142,11 @@ fun ScannerScreen(
                     IconButton(
                         onClick = viewModel::toggleCamera,
                         colors = IconButtonDefaults.iconButtonColors(
-                            containerColor = Color.Black.copy(alpha = 0.5f)
+                            containerColor = Color(0xB30A1722),
+                            contentColor = Color.White
                         )
                     ) {
-                        Icon(Icons.Default.FlipCameraAndroid, contentDescription = "Switch Camera", tint = Color.White)
+                        Icon(Icons.Default.FlipCameraAndroid, contentDescription = stringResource(R.string.switch_camera), tint = Color.White)
                     }
 
                     Spacer(Modifier.width(8.dp))
@@ -146,12 +155,13 @@ fun ScannerScreen(
                     IconButton(
                         onClick = viewModel::toggleTorch,
                         colors = IconButtonDefaults.iconButtonColors(
-                            containerColor = Color.Black.copy(alpha = 0.5f)
+                            containerColor = Color(0xB30A1722),
+                            contentColor = Color.White
                         )
                     ) {
                         Icon(
                             imageVector = if (uiState.isTorchEnabled) Icons.Default.FlashlightOn else Icons.Default.FlashlightOff,
-                            contentDescription = "Toggle Torch",
+                            contentDescription = stringResource(R.string.toggle_torch),
                             tint = Color.White
                         )
                     }
@@ -178,7 +188,7 @@ fun ScannerScreen(
                         Icon(Icons.Default.DoneAll, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            text = "${uiState.batchScanCount} Scans gespeichert",
+                            text = stringResource(R.string.batch_scans_saved, uiState.batchScanCount),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold
                         )
@@ -198,7 +208,8 @@ fun ScannerScreen(
                 val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
                     data = Uri.fromParts("package", context.packageName, null)
                 }
-                context.startActivity(intent)
+                runCatching { context.startActivity(intent) }
+                    .onFailure { Toast.makeText(context, actionUnavailableLabel, Toast.LENGTH_SHORT).show() }
             }
         )
     }
@@ -207,25 +218,29 @@ fun ScannerScreen(
         ResultBottomSheet(
             result = result,
             onDismiss = viewModel::onDismissBottomSheet,
-            onAction = { content -> handleScanAction(context, content) }
+            onAction = { content -> handleScanAction(context, content, actionUnavailableLabel) }
         )
     }
 }
 
-private fun handleScanAction(context: Context, content: ScanContent) {
+private fun handleScanAction(context: Context, content: ScanContent, unavailableLabel: String) {
+    fun launchSafely(intent: Intent) {
+        runCatching { context.startActivity(intent) }
+            .onFailure { Toast.makeText(context, unavailableLabel, Toast.LENGTH_SHORT).show() }
+    }
     when (content) {
         is ScanContent.Url -> {
-            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(content.url)))
+            launchSafely(Intent(Intent.ACTION_VIEW, Uri.parse(content.url)))
         }
         is ScanContent.Email -> {
             val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:${content.address}")).apply {
                 putExtra(Intent.EXTRA_SUBJECT, content.subject)
                 putExtra(Intent.EXTRA_TEXT, content.body)
             }
-            context.startActivity(intent)
+            launchSafely(intent)
         }
         is ScanContent.Phone -> {
-            context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${content.number}")))
+            launchSafely(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${content.number}")))
         }
         is ScanContent.Contact -> {
             val intent = Intent(android.provider.ContactsContract.Intents.Insert.ACTION).apply {
@@ -234,7 +249,7 @@ private fun handleScanAction(context: Context, content: ScanContent) {
                 putExtra(android.provider.ContactsContract.Intents.Insert.PHONE, content.phone)
                 putExtra(android.provider.ContactsContract.Intents.Insert.EMAIL, content.email)
             }
-            context.startActivity(intent)
+            launchSafely(intent)
         }
         is ScanContent.Text, is ScanContent.Wifi -> {
             val value = when (content) {

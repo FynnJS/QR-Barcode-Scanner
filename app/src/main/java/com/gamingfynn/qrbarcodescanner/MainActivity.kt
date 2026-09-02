@@ -13,9 +13,12 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -39,6 +42,10 @@ import com.gamingfynn.qrbarcodescanner.ui.history.HistoryScreen
 import com.gamingfynn.qrbarcodescanner.ui.scanner.ScannerScreen
 import com.gamingfynn.qrbarcodescanner.ui.settings.SettingsScreen
 import com.gamingfynn.qrbarcodescanner.ui.theme.QRScannerTheme
+import com.gamingfynn.qrbarcodescanner.ui.theme.DeepSpace
+import com.gamingfynn.qrbarcodescanner.ui.theme.GlassWhite
+import com.gamingfynn.qrbarcodescanner.ui.theme.NeonCyan
+import com.gamingfynn.qrbarcodescanner.ui.theme.NeonViolet
 import com.gamingfynn.qrbarcodescanner.util.LocaleHelper
 import com.gamingfynn.qrbarcodescanner.util.UpdateInfo
 import com.gamingfynn.qrbarcodescanner.util.UpdateInstallResult
@@ -123,8 +130,12 @@ fun MainScreen(viewModel: MainViewModel) {
     }
 
     Scaffold(
+        containerColor = if (androidx.compose.foundation.isSystemInDarkTheme()) DeepSpace else MaterialTheme.colorScheme.background,
         bottomBar = {
-            NavigationBar {
+            NavigationBar(
+                containerColor = if (androidx.compose.foundation.isSystemInDarkTheme()) DeepSpace.copy(alpha = 0.96f) else MaterialTheme.colorScheme.surface,
+                tonalElevation = 0.dp
+            ) {
                 val navBackStackEntry by navController.currentBackStackEntryAsState()
                 val currentDestination = navBackStackEntry?.destination
                 items.forEach { screen ->
@@ -147,6 +158,13 @@ fun MainScreen(viewModel: MainViewModel) {
                             }
                         },
                         label = { Text(stringResource(screen.resourceId)) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = DeepSpace,
+                            selectedTextColor = NeonCyan,
+                            indicatorColor = NeonCyan,
+                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                        ),
                         selected = currentDestination?.hierarchy?.any { it.route == screen.route } == true,
                         onClick = {
                             if (currentDestination?.route != screen.route) {
@@ -169,9 +187,18 @@ fun MainScreen(viewModel: MainViewModel) {
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
-            color = MaterialTheme.colorScheme.background
+            color = if (androidx.compose.foundation.isSystemInDarkTheme()) DeepSpace else MaterialTheme.colorScheme.background
         ) {
-            Column(modifier = Modifier.fillMaxSize()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.radialGradient(
+                            colors = if (androidx.compose.foundation.isSystemInDarkTheme()) listOf(Color(0xFF132B3A), DeepSpace) else listOf(Color(0xFFE9FBFF), MaterialTheme.colorScheme.background),
+                            radius = 1100f
+                        )
+                    )
+            ) {
                 AnimatedVisibility(
                     visible = uiState.showBanner && uiState.updateInfo != null,
                     enter = slideInVertically { -it } + fadeIn(),
@@ -180,8 +207,9 @@ fun MainScreen(viewModel: MainViewModel) {
                     Card(
                         modifier = Modifier.padding(16.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-                        shape = RoundedCornerShape(16.dp),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
+                        shape = RoundedCornerShape(24.dp),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, NeonCyan.copy(alpha = 0.35f)),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                     ) {
                         androidx.compose.foundation.layout.Row(
                             modifier = Modifier.padding(12.dp),
