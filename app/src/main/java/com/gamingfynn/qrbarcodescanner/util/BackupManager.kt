@@ -3,6 +3,7 @@ package com.gamingfynn.qrbarcodescanner.util
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.widget.Toast
 import androidx.core.content.FileProvider
 import com.gamingfynn.qrbarcodescanner.data.db.ScanEntity
 import com.gamingfynn.qrbarcodescanner.domain.model.ScanResult
@@ -38,7 +39,8 @@ object BackupManager {
             putExtra(Intent.EXTRA_STREAM, uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        context.startActivity(Intent.createChooser(intent, "Backup Export"))
+        runCatching { context.startActivity(Intent.createChooser(intent, context.getString(com.gamingfynn.qrbarcodescanner.R.string.backup_export))) }
+            .onFailure { Toast.makeText(context, context.getString(com.gamingfynn.qrbarcodescanner.R.string.action_unavailable), Toast.LENGTH_SHORT).show() }
     }
 
     fun importBackup(context: Context, uri: Uri): List<ScanEntity>? {

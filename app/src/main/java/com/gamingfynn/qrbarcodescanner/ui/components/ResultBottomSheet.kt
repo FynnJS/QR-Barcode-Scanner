@@ -13,6 +13,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import android.widget.Toast
 import com.gamingfynn.qrbarcodescanner.R
 import com.gamingfynn.qrbarcodescanner.domain.model.ScanContent
 import com.gamingfynn.qrbarcodescanner.domain.model.ScanResult
@@ -67,7 +68,8 @@ fun ResultBottomSheet(
                         type = "text/plain"
                         putExtra(Intent.EXTRA_TEXT, result.rawValue)
                     }
-                    context.startActivity(Intent.createChooser(intent, context.getString(R.string.share)))
+                    runCatching { context.startActivity(Intent.createChooser(intent, context.getString(R.string.share))) }
+                        .onFailure { Toast.makeText(context, context.getString(R.string.action_unavailable), Toast.LENGTH_SHORT).show() }
                 }
             )
             

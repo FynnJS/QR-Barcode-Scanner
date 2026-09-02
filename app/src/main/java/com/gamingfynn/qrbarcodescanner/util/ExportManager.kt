@@ -2,6 +2,7 @@ package com.gamingfynn.qrbarcodescanner.util
 
 import android.content.Context
 import android.content.Intent
+import android.widget.Toast
 import androidx.core.content.FileProvider
 import com.gamingfynn.qrbarcodescanner.domain.model.ScanResult
 import java.io.File
@@ -30,6 +31,7 @@ object ExportManager {
             putExtra(Intent.EXTRA_STREAM, uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        context.startActivity(Intent.createChooser(intent, "Scan Export"))
+        runCatching { context.startActivity(Intent.createChooser(intent, context.getString(com.gamingfynn.qrbarcodescanner.R.string.export_scans))) }
+            .onFailure { Toast.makeText(context, context.getString(com.gamingfynn.qrbarcodescanner.R.string.action_unavailable), Toast.LENGTH_SHORT).show() }
     }
 }
