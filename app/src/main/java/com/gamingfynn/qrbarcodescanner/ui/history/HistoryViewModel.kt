@@ -12,6 +12,7 @@ import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.Calendar
 import javax.inject.Inject
 
 data class HistoryUiState(
@@ -185,14 +186,20 @@ class HistoryViewModel @Inject constructor(
     }
 
     private fun cutoffFor(filter: DateFilter): Long? {
-        val now = System.currentTimeMillis()
-        val day = 24L * 60L * 60L * 1000L
-        return when (filter) {
-            DateFilter.ALL -> null
-            DateFilter.TODAY -> now - day
-            DateFilter.WEEK -> now - 7L * day
-            DateFilter.MONTH -> now - 30L * day
+        if (filter == DateFilter.ALL) return null
+        val calendar = Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+            when (filter) {
+                DateFilter.TODAY -> Unit
+                DateFilter.WEEK -> add(Calendar.DAY_OF_YEAR, -6)
+                DateFilter.MONTH -> add(Calendar.DAY_OF_YEAR, -29)
+                DateFilter.ALL -> Unit
+            }
         }
+        return calendar.timeInMillis
     }
 
     private fun comparatorFor(sortMode: HistorySortMode): Comparator<ScanResult> {
