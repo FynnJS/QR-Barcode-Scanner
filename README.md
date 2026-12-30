@@ -72,4 +72,6 @@ The app checks the latest GitHub release once per app session from the public re
 
 Keep user-facing strings localization-friendly and preserve safe Room migrations. Any scanner, navigation, persistence, or update change should be checked for lifecycle and error-handling regressions.
 
+Commit messages must not contain co-author trailers, "Generated with ..." lines, or any AI/tool attribution (for example Codebuff).
+
 `README.md` and `AGENTS.md` are living project documents and must be kept current whenever architecture, behavior, workflows, or recurring pitfalls change.

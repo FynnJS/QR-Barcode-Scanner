@@ -71,6 +71,7 @@ The **QR & Barcode Scanner** is a modern Android application for scanning, gener
     The release source is configured through the `UPDATE_REPO_OWNER` and `UPDATE_REPO_NAME` BuildConfig fields in `app/build.gradle.kts`. The repository and its APK release asset must be publicly reachable without authentication; private repositories return 404 to the app's anonymous GitHub API request. Version comparison and release-note parsing are pure helpers in `util/UpdateParser.kt` and must stay covered by JVM unit tests. Update failures use typed `UpdateInstallResult` values and localized strings; never show raw exception text. Do not reintroduce a dismissible update banner; the required-update dialog is the single update surface.
 13. **Localization:** User-facing strings should remain localization-friendly. When adding visible text, check existing string resource patterns before hardcoding.
 14. **Verification Notes:** When finalizing work, report what was changed, what build/test command was run, and provide a summary of the changes for the user's manual commit. **The suggested commit message must summarize all changes made since the last actual commit in the repository, not just the changes from the last prompt.**
+15. **No AI or Tool Attribution:** Commit messages must never contain co-author trailers (`Co-Authored-By`), "Generated with ..." lines, or any mention of AI tools or assistants (for example Codebuff). Do not add AI or tool attribution to commits, pull requests, code comments, or documentation. A commit message contains only the project's own subject and description.
 
 ## Standard Agent Workflow
 0. Read and update `README.md` and `AGENTS.md` whenever the task changes documented behavior, architecture, setup, or recurring pitfalls.
@@ -80,7 +81,7 @@ The **QR & Barcode Scanner** is a modern Android application for scanning, gener
 4. Run formatting or focused tests when relevant.
 5. Run the full debug build with `.\gradlew.bat assembleDebug` from the repository root.
 6. Review the diff with `git diff`.
-7. Summarize the result, including build status and a suggested commit message for the user. **The commit message must reflect all changes since the last Git commit, encompassing the entire task/feature progress.**
+7. Summarize the result, including build status and a suggested commit message for the user. **The commit message must reflect all changes since the last Git commit, encompassing the entire task/feature progress.** Never add co-author trailers or AI/tool attribution to commit messages.
 
 ## Versioning & Release Notes
 - The Android version is defined in `app/build.gradle.kts` via `versionCode` and `versionName`. The current release is `versionCode 13`, `versionName 1.2.1`.
