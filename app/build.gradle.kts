@@ -20,6 +20,9 @@ android {
         versionCode = 13
         versionName = "1.2.1"
 
+        buildConfigField("String", "UPDATE_REPO_OWNER", "\"FynnJS\"")
+        buildConfigField("String", "UPDATE_REPO_NAME", "\"QR-Barcode-Scanner\"")
+
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
             useSupportLibrary = true

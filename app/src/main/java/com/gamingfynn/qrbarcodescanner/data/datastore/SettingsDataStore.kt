@@ -28,7 +28,6 @@ class SettingsDataStore @Inject constructor(
         val DUPLICATE_WINDOW = longPreferencesKey("duplicate_window")
         val AUTO_DELETE_DAYS = intPreferencesKey("auto_delete_days")
         val HISTORY_LOCK = booleanPreferencesKey("history_lock")
-        val UPDATE_BANNER_DISMISSED_VERSION = stringPreferencesKey("update_banner_dismissed_version")
     }
 
     val darkModeFlow: Flow<String> = context.dataStore.data.map { it[DARK_MODE] ?: "system" }
@@ -42,7 +41,6 @@ class SettingsDataStore @Inject constructor(
     val duplicateWindowFlow: Flow<Long> = context.dataStore.data.map { it[DUPLICATE_WINDOW] ?: 2_500L }
     val autoDeleteDaysFlow: Flow<Int> = context.dataStore.data.map { it[AUTO_DELETE_DAYS] ?: 0 }
     val historyLockFlow: Flow<Boolean> = context.dataStore.data.map { it[HISTORY_LOCK] ?: false }
-    val updateBannerDismissedVersionFlow: Flow<String> = context.dataStore.data.map { it[UPDATE_BANNER_DISMISSED_VERSION] ?: "" }
 
     suspend fun setDarkMode(mode: String) {
         context.dataStore.edit { it[DARK_MODE] = mode }
@@ -86,9 +84,5 @@ class SettingsDataStore @Inject constructor(
 
     suspend fun setHistoryLock(enabled: Boolean) {
         context.dataStore.edit { it[HISTORY_LOCK] = enabled }
-    }
-
-    suspend fun setUpdateBannerDismissedVersion(version: String) {
-        context.dataStore.edit { it[UPDATE_BANNER_DISMISSED_VERSION] = version }
     }
 }

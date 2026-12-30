@@ -58,7 +58,7 @@ Camera access is required for live scanning. Gallery scanning uses Android's doc
 
 ## Update flow
 
-The app checks the latest GitHub release once per app session. A release is considered applicable only when it has a newer semantic version and an APK asset. Required updates are shown in-app and can be downloaded through the Android package installer. Android may require enabling installs from this source.
+The app checks the latest GitHub release once per app session from the public repository configured in `app/build.gradle.kts` (`UPDATE_REPO_OWNER` / `UPDATE_REPO_NAME`, default `FynnJS/QR-Barcode-Scanner`). The repository and its release APK asset must be publicly reachable without authentication. A release is considered applicable only when it has a newer semantic version (prerelease suffixes follow semantic version precedence) and an APK asset. Required updates are shown in a non-dismissable in-app dialog and can be downloaded through the Android package installer. Download and install failures are shown as localized messages. Android may require enabling installs from this source.
 
 ## Troubleshooting
 

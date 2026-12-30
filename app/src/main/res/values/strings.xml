@@ -127,8 +127,6 @@
     <string name="english">English</string>
     <string name="german">German</string>
     <string name="version">Version</string>
-    <string name="update">Update</string>
-    <string name="dismiss">Dismiss</string>
     <string name="update_available_version">New version available: v%1$s</string>
     <string name="update_required_title">Update required</string>
     <string name="update_required_message">Version v%1$s is available. Please update to continue using the app.</string>
@@ -138,6 +136,7 @@
     <string name="update_download_failed">Update download failed. Please try again.</string>
     <string name="update_install_failed">Update installation could not be started.</string>
     <string name="update_install_permission_required">Allow app installs from this source, then return and tap update again.</string>
+    <string name="update_permission_settings_failed">Could not open install settings. Allow app installs for this source in system settings and try again.</string>
     <string name="error_invalid_url">Invalid URL</string>
     <string name="error_invalid_phone">Invalid phone number</string>
     <string name="error_invalid_email">Invalid email address</string>

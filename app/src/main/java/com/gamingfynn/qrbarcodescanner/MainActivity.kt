@@ -6,11 +6,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.animation.AnimatedContentTransitionScope
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -19,7 +16,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -78,6 +74,7 @@ class MainActivity : AppCompatActivity() {
         setContent {
             val darkMode by settingsDataStore.darkModeFlow.collectAsState(initial = "system")
             val dynamicColor by settingsDataStore.dynamicColorFlow.collectAsState(initial = true)
+            val languageCode by settingsDataStore.appLanguageFlow.collectAsState(initial = "en")
 
             val darkTheme = when (darkMode) {
                 "light" -> false
@@ -89,7 +86,7 @@ class MainActivity : AppCompatActivity() {
                 darkTheme = darkTheme,
                 dynamicColor = dynamicColor
             ) {
-                MainScreen(viewModel)
+                MainScreen(viewModel, languageCode)
             }
         }
     }
@@ -103,11 +100,10 @@ sealed class Screen(val route: String, val resourceId: Int, val icon: ImageVecto
 }
 
 @Composable
-fun MainScreen(viewModel: MainViewModel) {
+fun MainScreen(viewModel: MainViewModel, languageCode: String) {
     val navController = rememberNavController()
     val uiState by viewModel.uiState.collectAsState()
     val context = androidx.compose.ui.platform.LocalContext.current
-    val languageCode = java.util.Locale.getDefault().language
 
     LaunchedEffect(Unit) {
         val intent = (context as? android.app.Activity)?.intent
@@ -199,48 +195,6 @@ fun MainScreen(viewModel: MainViewModel) {
                         )
                     )
             ) {
-                AnimatedVisibility(
-                    visible = uiState.showBanner && uiState.updateInfo != null,
-                    enter = slideInVertically { -it } + fadeIn(),
-                    exit = slideOutVertically { -it } + fadeOut()
-                ) {
-                    Card(
-                        modifier = Modifier.padding(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-                        shape = RoundedCornerShape(24.dp),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, NeonCyan.copy(alpha = 0.35f)),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-                    ) {
-                        androidx.compose.foundation.layout.Row(
-                            modifier = Modifier.padding(12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(Icons.Default.SystemUpdate, contentDescription = null)
-                            Spacer(Modifier.width(12.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    stringResource(
-                                        R.string.update_available_version,
-                                        uiState.updateInfo?.versionName.orEmpty()
-                                    ),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                            TextButton(onClick = viewModel::startUpdate) {
-                                Text(stringResource(R.string.update))
-                            }
-                            IconButton(onClick = viewModel::dismissBanner) {
-                                Icon(
-                                    Icons.Default.Close,
-                                    contentDescription = stringResource(R.string.dismiss),
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                        }
-                    }
-                }
-
                 NavHost(
                     navController,
                     startDestination = Screen.Scanner.route,
@@ -386,10 +340,11 @@ private fun RequiredUpdateDialog(
 @Composable
 private fun updateErrorMessage(error: UpdateInstallResult): String {
     return when (error) {
-        UpdateInstallResult.DownloadFailed -> stringResource(R.string.update_download_failed)
-        is UpdateInstallResult.Failed -> error.message ?: stringResource(R.string.update_install_failed)
-        UpdateInstallResult.InstallPermissionRequired -> stringResource(R.string.update_install_permission_required)
-        UpdateInstallResult.InstallerStarted -> ""
+        UpdateInstallResult.DownloadFailed,
         UpdateInstallResult.NoApkBody -> stringResource(R.string.update_download_failed)
+        UpdateInstallResult.InstallFailed -> stringResource(R.string.update_install_failed)
+        UpdateInstallResult.InstallPermissionRequired -> stringResource(R.string.update_install_permission_required)
+        UpdateInstallResult.InstallPermissionSettingsFailed -> stringResource(R.string.update_permission_settings_failed)
+        UpdateInstallResult.InstallerStarted -> ""
     }
 }
