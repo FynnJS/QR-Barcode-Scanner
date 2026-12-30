@@ -36,6 +36,7 @@ The **QR & Barcode Scanner** is a modern Android application for scanning, gener
 - DataStore Preferences stores user-facing settings such as dark mode, language, feedback options, duplicate protection, private mode, and cleanup preferences.
 - CameraX owns the camera lifecycle. Scanner changes must be careful about lifecycle cleanup when navigating between Scanner, Generator, History, and Settings.
 - ML Kit is the live scanning engine; ZXing is the generation engine. Avoid mixing responsibilities unless there is a clear technical reason.
+- Generator payloads are built by pure helpers in `util/QrPayloadBuilder.kt` and rendered on `Dispatchers.Default` by `QrBitmapGenerator` through the injectable `QrCodeGenerator` interface. `GeneratorViewModel` requests generation only from input/style setters, debounces requests, and cancels stale work with `collectLatest`; never derive generation triggers from the whole UI state, because writing the generated bitmap back into state would cause an endless loop.
 - OkHttp is used by the update flow. Keep network behavior resilient and avoid blocking UI code.
 - Edge-to-edge behavior and system bars are part of the app experience. UI changes must be checked for status bar and navigation bar overlap.
 - The project intentionally uses the Kotlin Compose Compiler Plugin and Kotlin 2.x conventions. Do not reintroduce legacy `kotlinOptions`; use the top-level `kotlin {}` block and Java/Kotlin toolchains.
@@ -101,3 +102,5 @@ The **QR & Barcode Scanner** is a modern Android application for scanning, gener
 - Calendar-based history filters should use local day boundaries rather than fixed millisecond windows.
 - The in-app update check uses the unauthenticated GitHub API. Keep the configured update repository public and publish a release with an `.apk` asset, otherwise the check silently returns no update.
 - Update download and install failures must use typed results and localized strings; do not display raw exception messages from FileProvider, installer intents, or network errors.
+- Generator WiFi encryption state stores stable protocol codes (`WPA`, `WEP`, `NOPASS`), not localized labels. Escape WiFi and vCard fields and percent-encode `mailto:` fields in `QrPayloadBuilder`, and keep payload builders covered by JVM unit tests.
+- If QR generation returns no bitmap, show the localized `error_content_too_long` state instead of leaving the placeholder unchanged.

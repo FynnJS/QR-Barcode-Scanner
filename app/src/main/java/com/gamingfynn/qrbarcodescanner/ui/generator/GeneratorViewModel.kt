@@ -1,27 +1,36 @@
 package com.gamingfynn.qrbarcodescanner.ui.generator
 
 import android.graphics.Bitmap
-import android.graphics.Color
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.gamingfynn.qrbarcodescanner.util.QrBitmapGenerator
-import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
+import com.gamingfynn.qrbarcodescanner.R
+import com.gamingfynn.qrbarcodescanner.domain.model.QrType
+import com.gamingfynn.qrbarcodescanner.util.QrCodeGenerator
+import com.gamingfynn.qrbarcodescanner.util.QrPayloadBuilder
+import com.google.zxing.BarcodeFormat
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
-import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-import com.gamingfynn.qrbarcodescanner.domain.model.QrType
-
-import com.google.zxing.BarcodeFormat
+const val WIFI_ENCRYPTION_WPA = "WPA"
+const val WIFI_ENCRYPTION_WEP = "WEP"
+const val WIFI_ENCRYPTION_OPEN = "NOPASS"
 
 data class GeneratorUiState(
     val inputText: String = "",
     val wifiSsid: String = "",
     val wifiPassword: String = "",
-    val wifiEncryption: String = "WPA",
+    val wifiEncryption: String = WIFI_ENCRYPTION_WPA,
     val contactFirstName: String = "",
     val contactLastName: String = "",
     val contactPhone: String = "",
@@ -36,7 +45,8 @@ data class GeneratorUiState(
     val barcodeFormat: BarcodeFormat = BarcodeFormat.CODE_128,
     val qrBitmap: Bitmap? = null,
     val errors: Map<String, Int?> = emptyMap(),
-    val isGenerating: Boolean = false
+    val isGenerating: Boolean = false,
+    val generationError: Int? = null
 )
 
 enum class QrTypeEnum {
@@ -47,104 +57,191 @@ enum class GeneratorCategory {
     QR, BARCODE
 }
 
+private data class GenerationRequest(
+    val inputText: String,
+    val wifiSsid: String,
+    val wifiPassword: String,
+    val wifiEncryption: String,
+    val contactFirstName: String,
+    val contactLastName: String,
+    val contactPhone: String,
+    val contactEmail: String,
+    val contactOrg: String,
+    val emailRecipient: String,
+    val emailSubject: String,
+    val emailBody: String,
+    val phoneNumber: String,
+    val selectedType: QrTypeEnum,
+    val selectedCategory: GeneratorCategory,
+    val barcodeFormat: BarcodeFormat
+)
+
+private fun GeneratorUiState.toGenerationRequest() = GenerationRequest(
+    inputText = inputText,
+    wifiSsid = wifiSsid,
+    wifiPassword = wifiPassword,
+    wifiEncryption = wifiEncryption,
+    contactFirstName = contactFirstName,
+    contactLastName = contactLastName,
+    contactPhone = contactPhone,
+    contactEmail = contactEmail,
+    contactOrg = contactOrg,
+    emailRecipient = emailRecipient,
+    emailSubject = emailSubject,
+    emailBody = emailBody,
+    phoneNumber = phoneNumber,
+    selectedType = selectedType,
+    selectedCategory = selectedCategory,
+    barcodeFormat = barcodeFormat
+)
+
 @HiltViewModel
-class GeneratorViewModel @Inject constructor() : ViewModel() {
+class GeneratorViewModel @Inject constructor(
+    private val qrGenerator: QrCodeGenerator
+) : ViewModel() {
 
     private val _uiState = MutableStateFlow(GeneratorUiState())
     val uiState: StateFlow<GeneratorUiState> = _uiState.asStateFlow()
 
-    private val urlRegex = "^(https?://)?([a-zA-Z0-9-]+\\.)+[a-zA-Z]{2,}(/.*)?$".toRegex()
-    private val emailRegex = "^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$".toRegex()
-    private val phoneRegex = "^\\+?[0-9\\s\\-\\(\\)]{6,20}$".toRegex()
+    private val generationRequests = Channel<GenerationRequest>(Channel.CONFLATED)
+
+    private val bareDomainRegex = Regex("^([a-zA-Z0-9-]+\\.)+[a-zA-Z]{2,}(/.*)?$")
+    private val emailRegex = Regex("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$")
+    private val phoneRegex = Regex("^\\+?[0-9\\s\\-()]{6,20}$")
 
     init {
         @OptIn(FlowPreview::class)
-        _uiState
-            .map { state ->
-                // generationKey includes all parameters that affect the QR code
-                listOf(
-                    state.inputText, state.wifiSsid, state.wifiPassword, state.wifiEncryption,
-                    state.contactFirstName, state.contactLastName, state.contactPhone,
-                    state.contactEmail, state.contactOrg, state.emailRecipient,
-                    state.emailSubject, state.emailBody, state.phoneNumber,
-                    state.selectedType, state.selectedCategory, state.barcodeFormat
-                )
-            }
-            .distinctUntilChanged()
-            .debounce(400L)
-            .onEach { 
-                validateAndGenerate()
-            }
-            .launchIn(viewModelScope)
+        viewModelScope.launch {
+            generationRequests
+                .receiveAsFlow()
+                .debounce(GENERATION_DEBOUNCE_MS)
+                .collectLatest { request ->
+                    validateAndGenerate(request)
+                }
+        }
     }
 
-    private fun validateAndGenerate() {
-        val state = _uiState.value
+    private suspend fun validateAndGenerate(request: GenerationRequest) {
         val errors = mutableMapOf<String, Int?>()
-        
-        val hasContent = when (state.selectedType) {
-            QrTypeEnum.TEXT -> state.inputText.isNotBlank()
-            QrTypeEnum.URL -> {
-                if (state.inputText.isBlank()) {
-                    false
-                } else if (!urlRegex.matches(state.inputText)) {
-                    errors["url"] = com.gamingfynn.qrbarcodescanner.R.string.error_invalid_url
-                    false
-                } else true
+        val qrType = when (request.selectedType) {
+            QrTypeEnum.TEXT -> request.inputText.takeIf { it.isNotBlank() }?.let { QrType.Text(it) }
+            QrTypeEnum.URL -> validateUrl(request, errors)
+            QrTypeEnum.WIFI -> request.wifiSsid.takeIf { it.isNotBlank() }?.let {
+                QrType.Wifi(request.wifiSsid, request.wifiPassword, request.wifiEncryption)
             }
-            QrTypeEnum.WIFI -> {
-                if (state.wifiSsid.isBlank()) {
-                    false
-                } else true
+            QrTypeEnum.CONTACT -> validateContact(request, errors)
+            QrTypeEnum.EMAIL -> validateEmail(request, errors)
+            QrTypeEnum.PHONE -> validatePhone(request, errors)
+            QrTypeEnum.BARCODE -> validateBarcodeRequest(request, errors)
+        }?.takeIf { errors.isEmpty() }
+
+        if (qrType == null) {
+            _uiState.update {
+                it.copy(
+                    errors = errors,
+                    qrBitmap = null,
+                    isGenerating = false,
+                    generationError = null
+                )
             }
-            QrTypeEnum.CONTACT -> {
-                var valid = state.contactFirstName.isNotBlank()
-                if (state.contactPhone.isNotBlank() && !phoneRegex.matches(state.contactPhone)) {
-                    errors["contactPhone"] = com.gamingfynn.qrbarcodescanner.R.string.error_invalid_phone
-                    valid = false
-                }
-                if (state.contactEmail.isNotBlank() && !emailRegex.matches(state.contactEmail)) {
-                    errors["contactEmail"] = com.gamingfynn.qrbarcodescanner.R.string.error_invalid_email
-                    valid = false
-                }
-                valid
-            }
-            QrTypeEnum.EMAIL -> {
-                if (state.emailRecipient.isBlank()) {
-                    false
-                } else if (!emailRegex.matches(state.emailRecipient)) {
-                    errors["email"] = com.gamingfynn.qrbarcodescanner.R.string.error_invalid_email
-                    false
-                } else true
-            }
-            QrTypeEnum.PHONE -> {
-                if (state.phoneNumber.isBlank()) {
-                    false
-                } else if (!phoneRegex.matches(state.phoneNumber)) {
-                    errors["phone"] = com.gamingfynn.qrbarcodescanner.R.string.error_invalid_phone
-                    false
-                } else true
-            }
-            QrTypeEnum.BARCODE -> {
-                if (state.inputText.isBlank()) {
-                    false
-                } else {
-                    val isValid = validateBarcode(state.inputText, state.barcodeFormat)
-                    if (!isValid) {
-                        errors["barcode"] = com.gamingfynn.qrbarcodescanner.R.string.error_invalid_barcode
-                    }
-                    isValid
-                }
-            }
+            return
         }
 
-        _uiState.update { it.copy(errors = errors) }
+        _uiState.update {
+            it.copy(
+                errors = emptyMap(),
+                isGenerating = true,
+                generationError = null
+            )
+        }
 
-        if (hasContent && errors.isEmpty()) {
-            generateQr(state)
+        val bitmap = qrGenerator.generate(qrType)
+        _uiState.update { state ->
+            if (state.toGenerationRequest() != request) {
+                state
+            } else if (bitmap == null) {
+                state.copy(
+                    qrBitmap = null,
+                    isGenerating = false,
+                    generationError = R.string.error_content_too_long
+                )
+            } else {
+                state.copy(
+                    qrBitmap = bitmap,
+                    isGenerating = false,
+                    generationError = null
+                )
+            }
+        }
+    }
+
+    private fun validateUrl(request: GenerationRequest, errors: MutableMap<String, Int?>): QrType? {
+        val input = request.inputText.trim()
+        if (input.isEmpty()) return null
+        val hasWhitespace = input.any { it.isWhitespace() }
+        val isValid = if (QrPayloadBuilder.hasUriScheme(input)) {
+            !hasWhitespace && input.substringAfter(':').trimStart('/').isNotBlank()
         } else {
-            _uiState.update { it.copy(qrBitmap = null) }
+            !hasWhitespace && bareDomainRegex.matches(input)
         }
+        if (!isValid) {
+            errors["url"] = R.string.error_invalid_url
+            return null
+        }
+        return QrType.Url(input)
+    }
+
+    private fun validateContact(request: GenerationRequest, errors: MutableMap<String, Int?>): QrType? {
+        var valid = request.contactFirstName.isNotBlank()
+        if (request.contactPhone.isNotBlank() && !phoneRegex.matches(request.contactPhone.trim())) {
+            errors["contactPhone"] = R.string.error_invalid_phone
+            valid = false
+        }
+        if (request.contactEmail.isNotBlank() && !emailRegex.matches(request.contactEmail.trim())) {
+            errors["contactEmail"] = R.string.error_invalid_email
+            valid = false
+        }
+        return if (valid) {
+            QrType.Contact(
+                firstName = request.contactFirstName,
+                lastName = request.contactLastName,
+                phone = request.contactPhone,
+                email = request.contactEmail,
+                organization = request.contactOrg
+            )
+        } else {
+            null
+        }
+    }
+
+    private fun validateEmail(request: GenerationRequest, errors: MutableMap<String, Int?>): QrType? {
+        val recipient = request.emailRecipient.trim()
+        if (recipient.isEmpty()) return null
+        if (!emailRegex.matches(recipient)) {
+            errors["email"] = R.string.error_invalid_email
+            return null
+        }
+        return QrType.Email(recipient, request.emailSubject, request.emailBody)
+    }
+
+    private fun validatePhone(request: GenerationRequest, errors: MutableMap<String, Int?>): QrType? {
+        val number = request.phoneNumber.trim()
+        if (number.isEmpty()) return null
+        if (!phoneRegex.matches(number)) {
+            errors["phone"] = R.string.error_invalid_phone
+            return null
+        }
+        return QrType.Phone(number)
+    }
+
+    private fun validateBarcodeRequest(request: GenerationRequest, errors: MutableMap<String, Int?>): QrType? {
+        val content = request.inputText
+        if (content.isBlank()) return null
+        if (!validateBarcode(content, request.barcodeFormat)) {
+            errors["barcode"] = R.string.error_invalid_barcode
+            return null
+        }
+        return QrType.Barcode(content, request.barcodeFormat)
     }
 
     private fun validateBarcode(content: String, format: BarcodeFormat): Boolean {
@@ -157,117 +254,70 @@ class GeneratorViewModel @Inject constructor() : ViewModel() {
         }
     }
 
-    fun onTextChanged(text: String) {
-        _uiState.update { it.copy(inputText = text) }
+    fun onTextChanged(text: String) = updateStateAndRequest { it.copy(inputText = text) }
+
+    fun onWifiSsidChanged(ssid: String) = updateStateAndRequest { it.copy(wifiSsid = ssid) }
+
+    fun onWifiPasswordChanged(password: String) = updateStateAndRequest { it.copy(wifiPassword = password) }
+
+    fun onWifiEncryptionChanged(encryption: String) = updateStateAndRequest {
+        it.copy(wifiEncryption = encryption, errors = emptyMap(), generationError = null)
     }
 
-    fun onWifiSsidChanged(ssid: String) {
-        _uiState.update { it.copy(wifiSsid = ssid) }
+    fun onContactFirstNameChanged(name: String) = updateStateAndRequest { it.copy(contactFirstName = name) }
+
+    fun onContactLastNameChanged(name: String) = updateStateAndRequest { it.copy(contactLastName = name) }
+
+    fun onContactPhoneChanged(phone: String) = updateStateAndRequest { it.copy(contactPhone = phone) }
+
+    fun onContactEmailChanged(email: String) = updateStateAndRequest { it.copy(contactEmail = email) }
+
+    fun onContactOrgChanged(org: String) = updateStateAndRequest { it.copy(contactOrg = org) }
+
+    fun onEmailRecipientChanged(recipient: String) = updateStateAndRequest { it.copy(emailRecipient = recipient) }
+
+    fun onEmailSubjectChanged(subject: String) = updateStateAndRequest { it.copy(emailSubject = subject) }
+
+    fun onEmailBodyChanged(body: String) = updateStateAndRequest { it.copy(emailBody = body) }
+
+    fun onPhoneNumberChanged(phone: String) = updateStateAndRequest { it.copy(phoneNumber = phone) }
+
+    fun onTypeChanged(type: QrTypeEnum) = updateStateAndRequest {
+        it.copy(selectedType = type, errors = emptyMap(), generationError = null)
     }
 
-    fun onWifiPasswordChanged(password: String) {
-        _uiState.update { it.copy(wifiPassword = password) }
+    fun onCategoryChanged(category: GeneratorCategory) = updateStateAndRequest {
+        it.copy(
+            selectedCategory = category,
+            selectedType = if (category == GeneratorCategory.BARCODE) QrTypeEnum.BARCODE else QrTypeEnum.TEXT,
+            inputText = "",
+            wifiSsid = "",
+            wifiPassword = "",
+            contactFirstName = "",
+            contactLastName = "",
+            contactPhone = "",
+            contactEmail = "",
+            contactOrg = "",
+            emailRecipient = "",
+            emailSubject = "",
+            emailBody = "",
+            phoneNumber = "",
+            errors = emptyMap(),
+            qrBitmap = null,
+            generationError = null
+        )
     }
 
-    fun onWifiEncryptionChanged(encryption: String) {
-        _uiState.update { it.copy(wifiEncryption = encryption) }
+    fun onBarcodeFormatChanged(format: BarcodeFormat) = updateStateAndRequest {
+        it.copy(barcodeFormat = format, errors = emptyMap(), generationError = null)
     }
 
-    fun onContactFirstNameChanged(name: String) {
-        _uiState.update { it.copy(contactFirstName = name) }
+    private inline fun updateStateAndRequest(transform: (GeneratorUiState) -> GeneratorUiState) {
+        val updated = _uiState.updateAndGet(transform)
+        generationRequests.trySend(updated.toGenerationRequest())
     }
 
-    fun onContactLastNameChanged(name: String) {
-        _uiState.update { it.copy(contactLastName = name) }
-    }
-
-    fun onContactPhoneChanged(phone: String) {
-        _uiState.update { it.copy(contactPhone = phone) }
-    }
-
-    fun onContactEmailChanged(email: String) {
-        _uiState.update { it.copy(contactEmail = email) }
-    }
-
-    fun onContactOrgChanged(org: String) {
-        _uiState.update { it.copy(contactOrg = org) }
-    }
-
-    fun onEmailRecipientChanged(recipient: String) {
-        _uiState.update { it.copy(emailRecipient = recipient) }
-    }
-
-    fun onEmailSubjectChanged(subject: String) {
-        _uiState.update { it.copy(emailSubject = subject) }
-    }
-
-    fun onEmailBodyChanged(body: String) {
-        _uiState.update { it.copy(emailBody = body) }
-    }
-
-    fun onPhoneNumberChanged(phone: String) {
-        _uiState.update { it.copy(phoneNumber = phone) }
-    }
-
-    fun onTypeChanged(type: QrTypeEnum) {
-        _uiState.update { it.copy(selectedType = type, errors = emptyMap()) }
-    }
-
-    fun onCategoryChanged(category: GeneratorCategory) {
-        _uiState.update { 
-            it.copy(
-                selectedCategory = category,
-                selectedType = if (category == GeneratorCategory.BARCODE) QrTypeEnum.BARCODE else QrTypeEnum.TEXT,
-                inputText = "",
-                wifiSsid = "",
-                wifiPassword = "",
-                contactFirstName = "",
-                contactLastName = "",
-                contactPhone = "",
-                contactEmail = "",
-                contactOrg = "",
-                emailRecipient = "",
-                emailSubject = "",
-                emailBody = "",
-                phoneNumber = "",
-                errors = emptyMap(),
-                qrBitmap = null
-            )
-        }
-    }
-
-    fun onBarcodeFormatChanged(format: BarcodeFormat) {
-        _uiState.update { it.copy(barcodeFormat = format, errors = emptyMap()) }
-    }
-
-    private var generationToken = 0L
-
-    private fun generateQr(state: GeneratorUiState) {
-        val token = ++generationToken
-        viewModelScope.launch(Dispatchers.Default) {
-            val qrType = when (state.selectedType) {
-                QrTypeEnum.TEXT -> QrType.Text(state.inputText)
-                QrTypeEnum.URL -> QrType.Url(state.inputText)
-                QrTypeEnum.WIFI -> QrType.Wifi(state.wifiSsid, state.wifiPassword, state.wifiEncryption)
-                QrTypeEnum.CONTACT -> QrType.Contact(
-                    state.contactFirstName, state.contactLastName,
-                    state.contactPhone, state.contactEmail, state.contactOrg
-                )
-                QrTypeEnum.EMAIL -> QrType.Email(state.emailRecipient, state.emailSubject, state.emailBody)
-                QrTypeEnum.PHONE -> QrType.Phone(state.phoneNumber)
-                QrTypeEnum.BARCODE -> QrType.Barcode(state.inputText, state.barcodeFormat)
-            }
-            val bitmap = QrBitmapGenerator.generate(
-                qrType = qrType,
-                size = 768,
-                foregroundColor = Color.BLACK,
-                backgroundColor = Color.WHITE,
-                isDots = false,
-                errorCorrectionLevel = ErrorCorrectionLevel.M
-            )
-            if (token == generationToken) {
-                _uiState.update { it.copy(qrBitmap = bitmap) }
-            }
-        }
+    private companion object {
+        const val GENERATION_DEBOUNCE_MS = 400L
     }
 }

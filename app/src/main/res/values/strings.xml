@@ -71,8 +71,10 @@
     <string name="enter_barcode">Enter data</string>
     <string name="barcode_format">Format</string>
     <string name="error_invalid_barcode">Invalid data for selected format</string>
+    <string name="error_content_too_long">The content is too long to generate this code. Shorten the input and try again.</string>
     <string name="wifi_encryption_wpa">WPA</string>
     <string name="wifi_encryption_wpa2">WPA2</string>
+    <string name="wifi_encryption_wpa_wpa2">WPA/WPA2</string>
     <string name="wifi_encryption_wep">WEP</string>
     <string name="wifi_encryption_none">None</string>
     <string name="qr_contrast_warning">The selected colors may be difficult to scan. Use darker foreground and lighter background colors.</string>

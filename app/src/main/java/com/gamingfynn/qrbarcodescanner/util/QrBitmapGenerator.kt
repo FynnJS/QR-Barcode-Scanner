@@ -1,51 +1,48 @@
 package com.gamingfynn.qrbarcodescanner.util
 
 import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
+import com.gamingfynn.qrbarcodescanner.domain.model.QrType
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
-import com.google.zxing.qrcode.QRCodeWriter
-import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
-import java.util.EnumMap
-
-import com.gamingfynn.qrbarcodescanner.domain.model.QrType
-
 import com.google.zxing.MultiFormatWriter
-import com.google.zxing.common.BitMatrix
+import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.util.EnumMap
+import javax.inject.Inject
+import javax.inject.Singleton
 
-object QrBitmapGenerator {
-    fun generate(
+interface QrCodeGenerator {
+    suspend fun generate(qrType: QrType): Bitmap?
+}
+
+@Singleton
+class QrBitmapGenerator @Inject constructor() : QrCodeGenerator {
+
+    override suspend fun generate(qrType: QrType): Bitmap? = withContext(Dispatchers.Default) {
+        generateBitmap(
+            qrType = qrType,
+            size = 768,
+            foregroundColor = Color.BLACK,
+            backgroundColor = Color.WHITE,
+            isDots = false,
+            errorCorrectionLevel = ErrorCorrectionLevel.M
+        )
+    }
+
+    private fun generateBitmap(
         qrType: QrType,
         size: Int,
-        foregroundColor: Int = Color.BLACK,
-        backgroundColor: Int = Color.WHITE,
-        isDots: Boolean = false,
-        errorCorrectionLevel: ErrorCorrectionLevel = ErrorCorrectionLevel.M
+        foregroundColor: Int,
+        backgroundColor: Int,
+        isDots: Boolean,
+        errorCorrectionLevel: ErrorCorrectionLevel
     ): Bitmap? {
         val format = if (qrType is QrType.Barcode) qrType.format else BarcodeFormat.QR_CODE
-        val content = when (qrType) {
-            is QrType.Text -> qrType.content
-            is QrType.Url -> {
-                if (qrType.url.startsWith("http://") || qrType.url.startsWith("https://")) {
-                    qrType.url
-                } else {
-                    "https://${qrType.url}"
-                }
-            }
-            is QrType.Wifi -> {
-                "WIFI:S:${qrType.ssid};T:${qrType.encryption};P:${qrType.password};;"
-            }
-            is QrType.Contact -> {
-                "BEGIN:VCARD\nVERSION:3.0\nN:${qrType.lastName};${qrType.firstName}\nFN:${qrType.firstName} ${qrType.lastName}\nORG:${qrType.organization}\nTEL:${qrType.phone}\nEMAIL:${qrType.email}\nEND:VCARD"
-            }
-            is QrType.Email -> {
-                "MATMSG:TO:${qrType.recipient};SUB:${qrType.subject};BODY:${qrType.body};;"
-            }
-            is QrType.Phone -> {
-                "tel:${qrType.number}"
-            }
-            is QrType.Barcode -> qrType.content
-        }
+        val content = QrPayloadBuilder.build(qrType)
 
         return try {
             val hints = EnumMap<EncodeHintType, Any>(EncodeHintType::class.java)
@@ -59,20 +56,19 @@ object QrBitmapGenerator {
             val bitMatrix = if (format == BarcodeFormat.QR_CODE) {
                 writer.encode(content, format, size, size, hints)
             } else {
-                // Barcodes often need a specific aspect ratio, but we'll try to fit the width
                 writer.encode(content, format, size, size / 2, hints)
             }
-            
+
             val width = bitMatrix.width
             val height = bitMatrix.height
             val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
 
-            val canvas = android.graphics.Canvas(bitmap)
-            val paint = android.graphics.Paint().apply {
+            val canvas = Canvas(bitmap)
+            val paint = Paint().apply {
                 isAntiAlias = true
                 color = foregroundColor
             }
-            
+
             canvas.drawColor(backgroundColor)
 
             val bitWidth = width.toFloat() / bitMatrix.width
@@ -103,7 +99,6 @@ object QrBitmapGenerator {
             }
             bitmap
         } catch (e: Exception) {
-            e.printStackTrace()
             null
         }
     }

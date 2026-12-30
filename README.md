@@ -45,10 +45,10 @@ The debug APK is generated under `app/build/outputs/apk/debug/`.
 - `ui/` contains Compose screens, reusable components, and the theme system.
 - `data/` contains Room persistence, DataStore settings, and repositories.
 - `domain/` contains models used by the UI and data layers.
-- `util/` contains parsing, QR generation, export/backup, locale, and update helpers.
+- `util/` contains parsing, QR payload building, QR generation, export/backup, locale, and update helpers.
 - Hilt supplies shared dependencies. ViewModels own screen state and asynchronous work.
 
-CameraX owns the camera lifecycle. ML Kit performs decoding, while ZXing is used for generation. Scan callbacks are throttled and persistence is dispatched away from the main thread.
+CameraX owns the camera lifecycle. ML Kit performs decoding, while ZXing is used for generation. Scan callbacks are throttled and persistence is dispatched away from the main thread. Generator input is debounced; payloads are built by pure helpers with escaping for WiFi, contact, and email data, and QR bitmap rendering runs on a background dispatcher with stale requests cancelled.
 
 ## Privacy and data
 

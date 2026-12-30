@@ -19,6 +19,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.gamingfynn.qrbarcodescanner.R
@@ -257,18 +258,20 @@ fun GeneratorScreen(
                                     supportingText = { Text(stringResource(R.string.field_help_wifi)) },
                                     shape = MaterialTheme.shapes.medium
                                 )
-                                Spacer(modifier = Modifier.height(8.dp))
-                                OutlinedTextField(
-                                    value = uiState.wifiPassword,
-                                    onValueChange = viewModel::onWifiPasswordChanged,
-                                    modifier = Modifier.fillMaxWidth(),
-                                    label = { Text(stringResource(R.string.wifi_password)) },
-                                    placeholder = { Text("p4ssw0rd") },
-                                    supportingText = { Text(stringResource(R.string.wifi_password)) },
-                                    visualTransformation = PasswordVisualTransformation(),
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                                    shape = MaterialTheme.shapes.medium
-                                )
+                                if (uiState.wifiEncryption != WIFI_ENCRYPTION_OPEN) {
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    OutlinedTextField(
+                                        value = uiState.wifiPassword,
+                                        onValueChange = viewModel::onWifiPasswordChanged,
+                                        modifier = Modifier.fillMaxWidth(),
+                                        label = { Text(stringResource(R.string.wifi_password)) },
+                                        placeholder = { Text("p4ssw0rd") },
+                                        supportingText = { Text(stringResource(R.string.wifi_password)) },
+                                        visualTransformation = PasswordVisualTransformation(),
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                                        shape = MaterialTheme.shapes.medium
+                                    )
+                                }
                                 Spacer(modifier = Modifier.height(8.dp))
                                 ExposedDropdownMenuBox(
                                     expanded = wifiEncryptionExpanded,
@@ -276,7 +279,7 @@ fun GeneratorScreen(
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     OutlinedTextField(
-                                        value = uiState.wifiEncryption,
+                                        value = stringResource(wifiEncryptionLabelRes(uiState.wifiEncryption)),
                                         onValueChange = {},
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -293,17 +296,12 @@ fun GeneratorScreen(
                                         expanded = wifiEncryptionExpanded,
                                         onDismissRequest = { wifiEncryptionExpanded = false }
                                     ) {
-                                        listOf(
-                                            stringResource(R.string.wifi_encryption_wpa),
-                                            stringResource(R.string.wifi_encryption_wpa2),
-                                            stringResource(R.string.wifi_encryption_wep),
-                                            stringResource(R.string.wifi_encryption_none)
-                                        ).forEach { option ->
+                                        WIFI_ENCRYPTION_OPTIONS.forEach { (encryption, labelRes) ->
                                             DropdownMenuItem(
-                                                text = { Text(option) },
+                                                text = { Text(stringResource(labelRes)) },
                                                 onClick = {
                                                     wifiEncryptionExpanded = false
-                                                    viewModel.onWifiEncryptionChanged(option)
+                                                    viewModel.onWifiEncryptionChanged(encryption)
                                                 },
                                                 contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding
                                             )
@@ -509,17 +507,29 @@ fun GeneratorScreen(
                         ),
                     contentAlignment = Alignment.Center
                 ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    val generationError = uiState.generationError
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    ) {
                         Icon(
-                            imageVector = if (uiState.selectedCategory == GeneratorCategory.QR) Icons.Default.QrCode else Icons.Default.ViewColumn,
+                            imageVector = if (generationError != null) {
+                                Icons.Default.ErrorOutline
+                            } else if (uiState.selectedCategory == GeneratorCategory.QR) {
+                                Icons.Default.QrCode
+                            } else {
+                                Icons.Default.ViewColumn
+                            },
                             contentDescription = null,
                             modifier = Modifier.size(48.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            tint = if (generationError != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            text = stringResource(R.string.ready_to_generate),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            text = generationError?.let { stringResource(it) }
+                                ?: stringResource(R.string.ready_to_generate),
+                            color = if (generationError != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center
                         )
                     }
                 }
@@ -534,3 +544,13 @@ fun GeneratorScreen(
         }
     }
 }
+
+private val WIFI_ENCRYPTION_OPTIONS = listOf(
+    WIFI_ENCRYPTION_WPA to R.string.wifi_encryption_wpa_wpa2,
+    WIFI_ENCRYPTION_WEP to R.string.wifi_encryption_wep,
+    WIFI_ENCRYPTION_OPEN to R.string.wifi_encryption_none
+)
+
+private fun wifiEncryptionLabelRes(encryption: String): Int =
+    WIFI_ENCRYPTION_OPTIONS.firstOrNull { (code, _) -> code == encryption }?.second
+        ?: R.string.wifi_encryption_wpa_wpa2
