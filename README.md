@@ -10,7 +10,7 @@ Current release: **1.2.1** (`versionCode 13`).
 - Gallery image scanning
 - QR generation for text, URLs, Wi-Fi, contacts, email, and phone numbers
 - Barcode generation for common linear formats
-- Searchable history with favorites, notes, filters, sorting, bulk actions, and CSV export
+- Searchable history with favorites, notes, filters, sorting, bulk actions, undoable deletes, and CSV export
 - Private mode, duplicate protection, scan feedback, and automatic cleanup
 - JSON backup and restore
 - PNG save/share for generated codes
@@ -48,7 +48,7 @@ The debug APK is generated under `app/build/outputs/apk/debug/`.
 - `util/` contains parsing, QR payload building, QR generation, export/backup, locale, and update helpers.
 - Hilt supplies shared dependencies. ViewModels own screen state and asynchronous work.
 
-CameraX owns the camera lifecycle. ML Kit performs decoding, while ZXing is used for generation. Scan callbacks are throttled and persistence is dispatched away from the main thread. Generator input is debounced; payloads are built by pure helpers with escaping for WiFi, contact, and email data, and QR bitmap rendering runs on a background dispatcher with stale requests cancelled.
+CameraX owns the camera lifecycle. ML Kit performs decoding, while ZXing is used for generation. Scan callbacks are throttled and persistence is dispatched away from the main thread. Generator input is debounced; payloads are built by pure helpers with escaping for WiFi, contact, and email data, and QR bitmap rendering runs on a background dispatcher with stale requests cancelled. History search updates the text field immediately while only the database query is debounced; filtering, sorting, and date cutoffs use pure helpers with injected time and time zone, statistics cover all scans, selection is pruned to visible scans on filter changes, and deletions can be undone from a snackbar.
 
 ## Privacy and data
 

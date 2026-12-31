@@ -30,6 +30,7 @@ import com.gamingfynn.qrbarcodescanner.domain.model.ScanResult
 import com.gamingfynn.qrbarcodescanner.util.ExportManager
 import java.text.SimpleDateFormat
 import java.util.*
+import kotlinx.coroutines.launch
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
@@ -38,12 +39,29 @@ fun HistoryScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
     val scrollState = rememberScrollState()
     var showStats by remember { mutableStateOf(false) }
     var editingScan by remember { mutableStateOf<ScanResult?>(null) }
     var detailScan by remember { mutableStateOf<ScanResult?>(null) }
     var showDeleteConfirmation by remember { mutableStateOf(false) }
     var isDeleteAll by remember { mutableStateOf(true) }
+
+    fun showDeleteUndoSnackbar(deletedScans: List<ScanResult>) {
+        if (deletedScans.isEmpty()) return
+        scope.launch {
+            snackbarHostState.currentSnackbarData?.dismiss()
+            val result = snackbarHostState.showSnackbar(
+                message = context.getString(R.string.scan_deleted),
+                actionLabel = context.getString(R.string.undo),
+                duration = SnackbarDuration.Short
+            )
+            if (result == SnackbarResult.ActionPerformed) {
+                viewModel.restoreScans(deletedScans)
+            }
+        }
+    }
 
     if (showDeleteConfirmation) {
         AlertDialog(
@@ -53,7 +71,13 @@ fun HistoryScreen(
             confirmButton = {
                 TextButton(
                     onClick = {
-                        if (isDeleteAll) viewModel.clearHistory() else viewModel.deleteSelected()
+                        val deletedScans = if (isDeleteAll) uiState.allScans else uiState.selectedScans
+                        if (isDeleteAll) {
+                            viewModel.clearHistory()
+                        } else {
+                            viewModel.deleteSelected()
+                        }
+                        showDeleteUndoSnackbar(deletedScans)
                         showDeleteConfirmation = false
                     },
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
@@ -73,11 +97,12 @@ fun HistoryScreen(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .windowInsetsPadding(WindowInsets.safeDrawing)
-        ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .windowInsetsPadding(WindowInsets.safeDrawing)
+            ) {
             if (uiState.isSelectionMode) {
                 Row(
                     modifier = Modifier
@@ -97,7 +122,7 @@ fun HistoryScreen(
                         )
                     }
                     Row {
-                        IconButton(onClick = { ExportManager.exportToCsv(context, uiState.scans.filter { uiState.selectedIds.contains(it.id) }) }) {
+                        IconButton(onClick = { ExportManager.exportToCsv(context, uiState.selectedScans) }) {
                             Icon(Icons.Default.Share, contentDescription = stringResource(R.string.export_selected))
                         }
                         IconButton(onClick = viewModel::favoriteSelected) {
@@ -227,7 +252,11 @@ fun HistoryScreen(
                             HistoryItem(
                                 scan = scan,
                                 isSelected = uiState.selectedIds.contains(scan.id),
-                                onDelete = { viewModel.deleteScan(scan) },
+                                isSelectionMode = uiState.isSelectionMode,
+                                onDelete = {
+                                    viewModel.deleteScan(scan)
+                                    showDeleteUndoSnackbar(listOf(scan))
+                                },
                                 onToggleFavorite = { viewModel.toggleFavorite(scan) },
                                 onToggleSelection = { viewModel.toggleSelection(scan.id) },
                                 onEditNote = { editingScan = scan },
@@ -238,10 +267,18 @@ fun HistoryScreen(
                 }
             }
         }
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .padding(16.dp)
+        )
+        }
     }
 
     if (showStats) {
-        StatisticsDialog(scans = uiState.scans, onDismiss = { showStats = false })
+        StatisticsDialog(scans = uiState.allScans, onDismiss = { showStats = false })
     }
 
     editingScan?.let { scan ->
@@ -272,6 +309,7 @@ fun HistoryScreen(
 fun HistoryItem(
     scan: ScanResult,
     isSelected: Boolean,
+    isSelectionMode: Boolean,
     onDelete: () -> Unit,
     onToggleFavorite: () -> Unit,
     onToggleSelection: () -> Unit,
@@ -350,7 +388,7 @@ fun HistoryItem(
         modifier = Modifier
             .padding(horizontal = 8.dp)
             .combinedClickable(
-                onClick = { if (isSelected) onToggleSelection() else onOpenDetail() },
+                onClick = { if (isSelectionMode) onToggleSelection() else onOpenDetail() },
                 onLongClick = onToggleSelection
             )
             .background(if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f) else Color.Transparent)

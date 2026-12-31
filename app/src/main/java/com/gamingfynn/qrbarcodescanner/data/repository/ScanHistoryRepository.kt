@@ -66,6 +66,14 @@ class ScanHistoryRepository @Inject constructor(
         scanDao.insertScan(result.toEntity())
     }
 
+    suspend fun restoreScan(result: ScanResult) {
+        scanDao.insertScan(result.toEntity())
+    }
+
+    suspend fun restoreScans(results: List<ScanResult>) {
+        scanDao.insertScans(results.map { it.toEntity() })
+    }
+
     private fun ScanEntity.toDomain(): ScanResult {
         val (content, _) = ContentParser.parse(rawValue)
         return ScanResult(

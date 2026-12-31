@@ -2,27 +2,34 @@ package com.gamingfynn.qrbarcodescanner.ui.history
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.gamingfynn.qrbarcodescanner.data.db.ScanEntity
 import com.gamingfynn.qrbarcodescanner.data.repository.ScanHistoryRepository
 import com.gamingfynn.qrbarcodescanner.domain.model.ScanCategory
 import com.gamingfynn.qrbarcodescanner.domain.model.ScanResult
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
-import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.util.Calendar
 import javax.inject.Inject
 
 data class HistoryUiState(
     val scans: List<ScanResult> = emptyList(),
+    val allScans: List<ScanResult> = emptyList(),
     val searchQuery: String = "",
     val selectedCategory: ScanCategory? = null,
     val selectedDateFilter: DateFilter = DateFilter.ALL,
     val sortMode: HistorySortMode = HistorySortMode.NEWEST,
     val showOnlyFavorites: Boolean = false,
     val selectedIds: Set<Long> = emptySet(),
+    val selectedScans: List<ScanResult> = emptyList(),
     val isSelectionMode: Boolean = false
 )
 
@@ -38,7 +45,11 @@ private data class HistoryFilters(
     val category: ScanCategory?,
     val dateFilter: DateFilter,
     val sortMode: HistorySortMode,
-    val onlyFavorites: Boolean,
+    val onlyFavorites: Boolean
+)
+
+private data class SelectionFilters(
+    val filters: HistoryFilters,
     val selectedIds: Set<Long>,
     val isSelectionMode: Boolean
 )
@@ -57,51 +68,75 @@ class HistoryViewModel @Inject constructor(
     private val _isSelectionMode = MutableStateFlow(false)
 
     @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
-    private val scansFlow = _searchQuery.debounce(300L).flatMapLatest { query ->
-            if (query.isBlank()) {
-                repository.getAllScans()
-            } else {
-                repository.searchScans(query)
-            }
+    private val scansFlow = _searchQuery.debounce(SEARCH_DEBOUNCE_MS).flatMapLatest { query ->
+        if (query.isBlank()) {
+            repository.getAllScans()
+        } else {
+            repository.searchScans(query)
         }
+    }
 
-    private val filtersFlow = combine(
+    private val filtersFlow: Flow<HistoryFilters> = combine(
         _selectedCategory,
         _selectedDateFilter,
         _sortMode,
-        _showOnlyFavorites,
-        _selectedIds,
-        _isSelectionMode
-    ) { values ->
+        _showOnlyFavorites
+    ) { category, dateFilter, sortMode, onlyFavorites ->
         HistoryFilters(
-            category = values[0] as ScanCategory?,
-            dateFilter = values[1] as DateFilter,
-            sortMode = values[2] as HistorySortMode,
-            onlyFavorites = values[3] as Boolean,
-            selectedIds = values[4] as Set<Long>,
-            isSelectionMode = values[5] as Boolean
+            category = category,
+            dateFilter = dateFilter,
+            sortMode = sortMode,
+            onlyFavorites = onlyFavorites
         )
     }
 
-    val uiState: StateFlow<HistoryUiState> = combine(scansFlow, filtersFlow) { scans, filters ->
-        withContext(Dispatchers.Default) {
-            val cutoff = cutoffFor(filters.dateFilter)
-            val filteredScans = scans.filter { scan ->
-                (filters.category == null || scan.category == filters.category) &&
-                        (cutoff == null || scan.timestamp >= cutoff) &&
-                        (!filters.onlyFavorites || scan.isFavorite)
-            }.sortedWith(comparatorFor(filters.sortMode))
-            HistoryUiState(
-                scans = filteredScans,
-                searchQuery = _searchQuery.value,
-                selectedCategory = filters.category,
-                selectedDateFilter = filters.dateFilter,
-                sortMode = filters.sortMode,
-                showOnlyFavorites = filters.onlyFavorites,
-                selectedIds = filters.selectedIds,
-                isSelectionMode = filters.isSelectionMode
-            )
+    private val filteredScansFlow = combine(scansFlow, filtersFlow) { scans, filters ->
+        filterAndSortScans(
+            scans = scans,
+            category = filters.category,
+            dateFilter = filters.dateFilter,
+            sortMode = filters.sortMode,
+            onlyFavorites = filters.onlyFavorites
+        )
+    }
+
+    private val allScansFlow = repository.getAllScans()
+
+    private val selectionFlow = combine(
+        filtersFlow,
+        _selectedIds,
+        _isSelectionMode
+    ) { filters, selectedIds, isSelectionMode ->
+        SelectionFilters(filters, selectedIds, isSelectionMode)
+    }
+
+    val uiState: StateFlow<HistoryUiState> = combine(
+        filteredScansFlow,
+        allScansFlow,
+        _searchQuery,
+        selectionFlow
+    ) { filteredScans, allScans, searchQuery, selection ->
+        val visibleIds = filteredScans.mapTo(mutableSetOf()) { it.id }
+        val selectedIds = selection.selectedIds.intersect(visibleIds)
+        val isSelectionMode = selection.isSelectionMode && selectedIds.isNotEmpty()
+        if (selectedIds != selection.selectedIds) {
+            _selectedIds.value = selectedIds
         }
+        if (isSelectionMode != selection.isSelectionMode) {
+            _isSelectionMode.value = isSelectionMode
+        }
+        HistoryUiState(
+            scans = filteredScans,
+            allScans = allScans,
+            searchQuery = searchQuery,
+            selectedCategory = selection.filters.category,
+            selectedDateFilter = selection.filters.dateFilter,
+            sortMode = selection.filters.sortMode,
+            showOnlyFavorites = selection.filters.onlyFavorites,
+            selectedIds = selectedIds,
+            selectedScans = allScans.filter { it.id in selectedIds },
+            isSelectionMode = isSelectionMode
+        )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), HistoryUiState())
 
     fun onSearchQueryChanged(query: String) {
@@ -142,6 +177,19 @@ class HistoryViewModel @Inject constructor(
         }
     }
 
+    fun restoreScan(scan: ScanResult) {
+        viewModelScope.launch {
+            repository.restoreScan(scan)
+        }
+    }
+
+    fun restoreScans(scans: List<ScanResult>) {
+        if (scans.isEmpty()) return
+        viewModelScope.launch {
+            repository.restoreScans(scans)
+        }
+    }
+
     fun toggleSelection(id: Long) {
         val current = _selectedIds.value
         if (current.contains(id)) {
@@ -160,20 +208,30 @@ class HistoryViewModel @Inject constructor(
     }
 
     fun deleteSelected() {
+        val ids = _selectedIds.value.toList()
+        if (ids.isEmpty()) {
+            clearSelection()
+            return
+        }
         viewModelScope.launch {
-            repository.deleteScans(_selectedIds.value.toList())
+            repository.deleteScans(ids)
             clearSelection()
         }
     }
 
     fun favoriteSelected() {
+        val ids = _selectedIds.value.toList()
+        if (ids.isEmpty()) {
+            clearSelection()
+            return
+        }
         viewModelScope.launch {
-            repository.updateFavorites(_selectedIds.value.toList(), true)
+            repository.updateFavorites(ids, true)
             clearSelection()
         }
     }
 
-    fun importScans(scans: List<com.gamingfynn.qrbarcodescanner.data.db.ScanEntity>) {
+    fun importScans(scans: List<ScanEntity>) {
         viewModelScope.launch {
             repository.insertScans(scans)
         }
@@ -185,29 +243,7 @@ class HistoryViewModel @Inject constructor(
         }
     }
 
-    private fun cutoffFor(filter: DateFilter): Long? {
-        if (filter == DateFilter.ALL) return null
-        val calendar = Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, 0)
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-            when (filter) {
-                DateFilter.TODAY -> Unit
-                DateFilter.WEEK -> add(Calendar.DAY_OF_YEAR, -6)
-                DateFilter.MONTH -> add(Calendar.DAY_OF_YEAR, -29)
-                DateFilter.ALL -> Unit
-            }
-        }
-        return calendar.timeInMillis
-    }
-
-    private fun comparatorFor(sortMode: HistorySortMode): Comparator<ScanResult> {
-        return when (sortMode) {
-            HistorySortMode.NEWEST -> compareByDescending { it.timestamp }
-            HistorySortMode.OLDEST -> compareBy { it.timestamp }
-            HistorySortMode.FAVORITES -> compareByDescending<ScanResult> { it.isFavorite }.thenByDescending { it.timestamp }
-            HistorySortMode.TYPE -> compareBy<ScanResult> { it.category.name }.thenByDescending { it.timestamp }
-        }
+    private companion object {
+        const val SEARCH_DEBOUNCE_MS = 300L
     }
 }

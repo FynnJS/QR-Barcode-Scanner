@@ -1,7 +1,7 @@
 # QR & Barcode Scanner – Plan für die restlichen Steps
 
 Stand: 2026-12-30
-Basis: `main` auf `1.2.1` (`versionCode 13`) plus Step 1 und Step 2
+Basis: `main` auf `1.2.1` (`versionCode 13`) plus Step 1, Step 2 und Step 3
 
 ## Bereits erledigt
 
@@ -22,15 +22,15 @@ Bereits in 1.2.1 behoben und nicht erneut einplanen: Absturz bei Intent-Aktionen
 
 ## Step 3 – History korrigieren
 
-**Offen (Stand v1.2.1):**
+**Erledigt (2026-12-31):**
 
-- [ ] **Suche:** `_searchQuery` wird debounct, `uiState.searchQuery` kommt aber erst mit dem DB-Ergebnis. Suchtext sofort in den UI-State schreiben und nur die DB-Abfrage debouncen. Cursor-Sprünge und träges Tippen vermeiden.
-- [ ] **Statistik:** `StatisticsDialog(scans = uiState.scans)` nutzt die gefilterte Liste. Statistik über alle Scans berechnen (separater ungefilterter Flow oder Zähler aus dem Repository).
-- [ ] **Auswahl und Filter:** Beim Ändern von Suche, Kategorie, Datum oder Favoritenfilter `selectedIds` bereinigen bzw. auf sichtbare IDs schneiden und ggf. den Auswahlmodus beenden. Im Auswahlmodus muss ein Tippen auf jedes Element die Auswahl umschalten; Details nur öffnen, wenn der Auswahlmodus aus ist.
-- [ ] **Export im Auswahlmodus:** Ausgewählte Scans konsistent zu `selectedIds` exportieren, nicht nur die sichtbaren.
-- [ ] **Filter/Sortierung/Cutoff:** `cutoffFor` und `comparatorFor` als reine, testbare Funktionen mit übergebenem `now`/Zeitzone extrahieren. Heute = lokale Mitternacht; 7/30 Tage = lokale Tagesgrenzen.
-- [ ] **Warnung beseitigen:** Unchecked Cast in `HistoryViewModel.filtersFlow` durch typisierten `combine` ersetzen.
-- [ ] **Undo:** Löschen mit Undo-Snackbar umsetzen oder ungenutzte Strings `undo`/`scan_deleted` in Step 8 entfernen.
+- [x] **Suche:** `_searchQuery` wird debounct, `uiState.searchQuery` kommt aber erst mit dem DB-Ergebnis. Suchtext sofort in den UI-State schreiben und nur die DB-Abfrage debouncen. Cursor-Sprünge und träges Tippen vermeiden.
+- [x] **Statistik:** `StatisticsDialog(scans = uiState.scans)` nutzt die gefilterte Liste. Statistik über alle Scans berechnen (separater ungefilterter Flow oder Zähler aus dem Repository).
+- [x] **Auswahl und Filter:** Beim Ändern von Suche, Kategorie, Datum oder Favoritenfilter `selectedIds` bereinigen bzw. auf sichtbare IDs schneiden und ggf. den Auswahlmodus beenden. Im Auswahlmodus muss ein Tippen auf jedes Element die Auswahl umschalten; Details nur öffnen, wenn der Auswahlmodus aus ist.
+- [x] **Export im Auswahlmodus:** Ausgewählte Scans konsistent zu `selectedIds` exportieren, nicht nur die sichtbaren.
+- [x] **Filter/Sortierung/Cutoff:** `cutoffFor` und `comparatorFor` als reine, testbare Funktionen mit übergebenem `now`/Zeitzone extrahieren. Heute = lokale Mitternacht; 7/30 Tage = lokale Tagesgrenzen.
+- [x] **Warnung beseitigen:** Unchecked Cast in `HistoryViewModel.filtersFlow` durch typisierten `combine` ersetzen.
+- [x] **Undo:** Löschen mit Undo-Snackbar umsetzen oder ungenutzte Strings `undo`/`scan_deleted` in Step 8 entfernen.
 
 **Tests:** Unit-Tests für Filter, Sortierung und Cutoff; ViewModel-Tests mit `kotlinx-coroutines-test` für sofortigen Suchtext, debouncte Abfrage, Auswahlbereinigung und Statistik-Grundlage. Manuell: Suche, Filter, Auswahlmodus, Löschen.
 
