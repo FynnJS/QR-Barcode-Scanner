@@ -15,11 +15,16 @@
     <string name="action_unavailable">No compatible app is available for this action.</string>
     <string name="camera_permission_title">Camera permission required</string>
     <string name="camera_permission_message">Camera access is needed to scan QR codes and barcodes.</string>
+    <string name="camera_permission_permanently_denied">Camera access is blocked. Enable camera access for this app in the system settings.</string>
     <string name="request_permission">Request permission</string>
     <string name="open_settings">Open settings</string>
+    <string name="camera_error_provider">Camera could not be started. Please try again.</string>
+    <string name="camera_error_unavailable">The selected camera is not available on this device.</string>
+    <string name="camera_error_bind">Camera preview could not be started. Close other camera apps and try again.</string>
+    <string name="camera_error_retry">Try again</string>
     <string name="batch_mode">Batch mode</string>
     <string name="private_mode_short">Private</string>
-    <string name="batch_scans_saved">%1$d scans saved</string>
+    <string name="batch_scans_scanned">%1$d scans scanned</string>
     <string name="switch_camera">Switch camera</string>
     <string name="toggle_torch">Toggle flashlight</string>
     <string name="history">History</string>

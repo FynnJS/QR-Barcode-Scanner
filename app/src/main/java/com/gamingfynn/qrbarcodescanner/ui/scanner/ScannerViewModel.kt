@@ -10,10 +10,9 @@ import android.os.Vibrator
 import android.os.VibratorManager
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.gamingfynn.qrbarcodescanner.data.datastore.SettingsDataStore
-import com.gamingfynn.qrbarcodescanner.data.db.ScanDao
-import com.gamingfynn.qrbarcodescanner.data.db.ScanEntity
 import com.gamingfynn.qrbarcodescanner.R
+import com.gamingfynn.qrbarcodescanner.data.datastore.SettingsDataStore
+import com.gamingfynn.qrbarcodescanner.data.repository.ScanHistoryRepository
 import com.gamingfynn.qrbarcodescanner.domain.model.ScanResult
 import com.gamingfynn.qrbarcodescanner.util.ContentParser
 import com.google.mlkit.vision.barcode.BarcodeScannerOptions
@@ -24,6 +23,9 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -32,6 +34,7 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 
 data class ScannerUiState(
@@ -54,7 +57,7 @@ private data class ScanSettings(
 
 @HiltViewModel
 class ScannerViewModel @Inject constructor(
-    private val scanDao: ScanDao,
+    private val repository: ScanHistoryRepository,
     private val settingsDataStore: SettingsDataStore,
     @param:ApplicationContext private val appContext: Context
 ) : ViewModel() {
@@ -145,14 +148,7 @@ class ScannerViewModel @Inject constructor(
 
                 if (!_uiState.value.isPrivateMode) {
                     withContext(Dispatchers.IO) {
-                        scanDao.insertScan(
-                            ScanEntity(
-                                rawValue = rawValue,
-                                type = result.type,
-                                timestamp = result.timestamp,
-                                category = category.name
-                            )
-                        )
+                        repository.insertScan(result)
                     }
                 }
 
@@ -170,27 +166,55 @@ class ScannerViewModel @Inject constructor(
         }
     }
 
-    fun scanFromGallery(context: Context, uri: Uri, noQrFoundLabel: String) {
+    fun scanFromGallery(uri: Uri) {
         viewModelScope.launch {
+            val noQrFoundLabel = appContext.getString(R.string.no_qr_found)
+            val image = try {
+                withContext(Dispatchers.IO) {
+                    InputImage.fromFilePath(appContext, uri)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                null
+            }
+
+            if (image == null) {
+                _uiState.update { it.copy(errorMessage = noQrFoundLabel) }
+                return@launch
+            }
+
             try {
-                val image = InputImage.fromFilePath(context, uri)
-                barcodeScanner.process(image)
-                    .addOnSuccessListener { barcodes ->
-                        if (barcodes.isNotEmpty()) {
-                            val barcode = barcodes[0]
-                            barcode.rawValue?.let { onBarcodeScanned(it, barcode.format.toString()) }
-                        } else {
-                            _uiState.update { it.copy(errorMessage = noQrFoundLabel) }
-                        }
-                    }
-                    .addOnFailureListener {
-                        _uiState.update { it.copy(errorMessage = noQrFoundLabel) }
-                    }
+                val barcodes = processImage(image)
+                val barcode = selectFirstBarcodeWithValue(barcodes) { it.rawValue }
+                val rawValue = barcode?.rawValue
+                if (rawValue != null) {
+                    onBarcodeScanned(rawValue, barcode.format.toString())
+                } else {
+                    _uiState.update { it.copy(errorMessage = noQrFoundLabel) }
+                }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 _uiState.update { it.copy(errorMessage = noQrFoundLabel) }
             }
         }
     }
+
+    private suspend fun processImage(image: InputImage): List<Barcode> =
+        suspendCancellableCoroutine { continuation ->
+            barcodeScanner.process(image)
+                .addOnSuccessListener { barcodes ->
+                    if (continuation.isActive) {
+                        continuation.resume(barcodes)
+                    }
+                }
+                .addOnFailureListener { error ->
+                    if (continuation.isActive) {
+                        continuation.resumeWithException(error)
+                    }
+                }
+        }
 
     fun clearError() {
         _uiState.update { it.copy(errorMessage = null) }

@@ -15,11 +15,16 @@
     <string name="action_unavailable">Für diese Aktion ist keine kompatible App verfügbar.</string>
     <string name="camera_permission_title">Kamera-Berechtigung erforderlich</string>
     <string name="camera_permission_message">Der Kamerazugriff wird zum Scannen von QR-Codes und Barcodes benötigt.</string>
+    <string name="camera_permission_permanently_denied">Der Kamerazugriff ist deaktiviert. Erlaube den Kamerazugriff für diese App in den Systemeinstellungen.</string>
     <string name="request_permission">Berechtigung anfordern</string>
     <string name="open_settings">Einstellungen öffnen</string>
+    <string name="camera_error_provider">Die Kamera konnte nicht gestartet werden. Bitte versuche es erneut.</string>
+    <string name="camera_error_unavailable">Die gewählte Kamera ist auf diesem Gerät nicht verfügbar.</string>
+    <string name="camera_error_bind">Die Kameravorschau konnte nicht gestartet werden. Schließe andere Kamera-Apps und versuche es erneut.</string>
+    <string name="camera_error_retry">Erneut versuchen</string>
     <string name="batch_mode">Stapelmodus</string>
     <string name="private_mode_short">Privat</string>
-    <string name="batch_scans_saved">%1$d Scans gespeichert</string>
+    <string name="batch_scans_scanned">%1$d Scans gescannt</string>
     <string name="switch_camera">Kamera wechseln</string>
     <string name="toggle_torch">Taschenlampe umschalten</string>
     <string name="history">Verlauf</string>

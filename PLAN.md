@@ -1,7 +1,7 @@
 # QR & Barcode Scanner – Plan für die restlichen Steps
 
-Stand: 2026-12-30
-Basis: `main` auf `1.2.1` (`versionCode 13`) plus Step 1 bis Step 4
+Stand: 2026-12-31
+Basis: `main` auf `1.2.1` (`versionCode 13`) plus Step 1 bis Step 5
 
 ## Bereits erledigt
 
@@ -52,15 +52,15 @@ Bereits in 1.2.1 behoben und nicht erneut einplanen: Absturz bei Intent-Aktionen
 
 ## Step 5 – Scanner und Kamera stabilisieren
 
-**Offen:**
+**Erledigt (2026-12-31):**
 
-- [ ] **`CameraPreview` Lifecycle:** Executor und ML-Kit-Scanner im `onDispose` nicht sofort mit laufenden Tasks abschalten. Listener auf Main-Executor posten oder In-Flight-Tasks verfolgen und sauber abschließen; `ImageProxy.close()` in jedem Pfad garantieren, auch wenn der Executor bereits beendet ist.
-- [ ] **Fehler sichtbar machen:** Fehler bei `ProcessCameraProvider`, fehlende Kamera für das gewählte Objektiv und Bind-Fehler an die UI melden (lokalisierte Meldung statt schwarzer Vorschau).
-- [ ] **Berechtigung:** Bei dauerhaft verweigerter Kamera-Berechtigung klaren Hinweis mit Einstellungen-Button zeigen (PermissionDialog/Accompanist-Status prüfen).
-- [ ] **`ScanFrame`:** `BlendMode.Clear` mit `CompositingStrategy.Offscreen` (oder alternativer Ausschnitt-Form) absichern, damit das Loch auf allen Geräten sauber ist. Visuell hell/dunkel prüfen.
-- [ ] **Galerie-Scan:** `InputImage.fromFilePath` auf `Dispatchers.IO` dekodieren; ersten Barcode mit `rawValue != null` wählen (nicht `barcodes[0]`); wenn kein Barcode mit Wert gefunden wird, lokalisierte Fehlermeldung zeigen.
-- [ ] **ViewModel und Repository:** `ScanDao`-Direktzugriff im `ScannerViewModel` durch das Repository ersetzen. ML-Kit-Client wird in `onCleared` geschlossen (bereits vorhanden, erhalten).
-- [ ] **Batch-Zähler:** Im Privatmodus werden Scans nicht gespeichert, aber als „gespeichert“ gezählt. Zähler nur für gespeicherte Scans erhöhen oder Text auf „gescannt“ umstellen, damit Anzeige und Verhalten passen.
+- [x] **`CameraPreview` Lifecycle:** Executor und ML-Kit-Scanner im `onDispose` nicht sofort mit laufenden Tasks abschalten. Listener auf Main-Executor posten oder In-Flight-Tasks verfolgen und sauber abschließen; `ImageProxy.close()` in jedem Pfad garantieren, auch wenn der Executor bereits beendet ist.
+- [x] **Fehler sichtbar machen:** Fehler bei `ProcessCameraProvider`, fehlende Kamera für das gewählte Objektiv und Bind-Fehler an die UI melden (lokalisierte Meldung statt schwarzer Vorschau).
+- [x] **Berechtigung:** Bei dauerhaft verweigerter Kamera-Berechtigung klaren Hinweis mit Einstellungen-Button zeigen (PermissionDialog/Accompanist-Status prüfen).
+- [x] **`ScanFrame`:** `BlendMode.Clear` mit `CompositingStrategy.Offscreen` (oder alternativer Ausschnitt-Form) absichern, damit das Loch auf allen Geräten sauber ist. Visuell hell/dunkel prüfen.
+- [x] **Galerie-Scan:** `InputImage.fromFilePath` auf `Dispatchers.IO` dekodieren; ersten Barcode mit `rawValue != null` wählen (nicht `barcodes[0]`); wenn kein Barcode mit Wert gefunden wird, lokalisierte Fehlermeldung zeigen.
+- [x] **ViewModel und Repository:** `ScanDao`-Direktzugriff im `ScannerViewModel` durch das Repository ersetzen. ML-Kit-Client wird in `onCleared` geschlossen (bereits vorhanden, erhalten).
+- [x] **Batch-Zähler:** Im Privatmodus werden Scans nicht gespeichert, aber als „gespeichert“ gezählt. Zähler nur für gespeicherte Scans erhöhen oder Text auf „gescannt“ umstellen, damit Anzeige und Verhalten passen. (Umgesetzt: Text „gescannt“, Zähler zählt alle Scans.)
 
 **Tests:** Unit-Test für die Auswahl des richtigen Barcodes aus der ML-Kit-Liste. Manuell: schneller Tab-Wechsel, Vorder-/Rückkamera, Rotation, Hintergrund/Vordergrund, Galerie-Scan mit großem Bild, Logcat auf offene `ImageProxy` prüfen.
 

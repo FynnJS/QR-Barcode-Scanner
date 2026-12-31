@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -18,14 +19,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import android.widget.Toast
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.gamingfynn.qrbarcodescanner.MainViewModel
 import com.gamingfynn.qrbarcodescanner.R
@@ -36,6 +38,7 @@ import com.gamingfynn.qrbarcodescanner.ui.components.ScanFrame
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.isGranted
 import com.google.accompanist.permissions.rememberPermissionState
+import com.google.accompanist.permissions.shouldShowRationale
 
 @OptIn(ExperimentalPermissionsApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -47,13 +50,15 @@ fun ScannerScreen(
     val cameraPermissionState = rememberPermissionState(Manifest.permission.CAMERA)
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
-    val noQrLabel = stringResource(R.string.no_qr_found)
     val actionUnavailableLabel = stringResource(R.string.action_unavailable)
+    var hasRequestedPermission by rememberSaveable { mutableStateOf(false) }
+    var cameraError by remember { mutableStateOf<CameraError?>(null) }
+    var cameraRetryKey by remember { mutableIntStateOf(0) }
 
     val galleryLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia(),
         onResult = { uri ->
-            uri?.let { viewModel.scanFromGallery(context, it, noQrLabel) }
+            uri?.let { viewModel.scanFromGallery(it) }
         }
     )
 
@@ -64,18 +69,71 @@ fun ScannerScreen(
         }
     }
 
+    LaunchedEffect(uiState.isFrontCamera) {
+        cameraError = null
+    }
+
+    val cameraErrorMessage = when (cameraError) {
+        CameraError.PROVIDER_UNAVAILABLE -> stringResource(R.string.camera_error_provider)
+        CameraError.CAMERA_UNAVAILABLE -> stringResource(R.string.camera_error_unavailable)
+        CameraError.BIND_FAILED -> stringResource(R.string.camera_error_bind)
+        null -> null
+    }
+
     if (cameraPermissionState.status.isGranted) {
         Box(modifier = Modifier.fillMaxSize()) {
-            CameraPreview(
-                modifier = Modifier.fillMaxSize(),
-                isTorchEnabled = uiState.isTorchEnabled,
-                isFrontCamera = uiState.isFrontCamera,
-                zoomRatio = uiState.zoomRatio,
-                onBarcodeScanned = viewModel::onBarcodeScanned,
-                onZoomChanged = viewModel::onZoomChanged
-            )
-            
+            key(uiState.isFrontCamera, cameraRetryKey) {
+                CameraPreview(
+                    modifier = Modifier.fillMaxSize(),
+                    isTorchEnabled = uiState.isTorchEnabled,
+                    isFrontCamera = uiState.isFrontCamera,
+                    zoomRatio = uiState.zoomRatio,
+                    onBarcodeScanned = viewModel::onBarcodeScanned,
+                    onZoomChanged = viewModel::onZoomChanged,
+                    onCameraError = { cameraError = it }
+                )
+            }
+
             ScanFrame()
+
+            cameraErrorMessage?.let { message ->
+                Surface(
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .padding(horizontal = 24.dp),
+                    shape = RoundedCornerShape(20.dp),
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
+                    tonalElevation = 6.dp,
+                    shadowElevation = 6.dp
+                ) {
+                    Column(
+                        modifier = Modifier.padding(20.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.ErrorOutline,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.error
+                        )
+                        Text(
+                            text = message,
+                            style = MaterialTheme.typography.bodyMedium,
+                            textAlign = TextAlign.Center
+                        )
+                        Button(
+                            onClick = {
+                                cameraError = null
+                                cameraRetryKey += 1
+                            }
+                        ) {
+                            Icon(Icons.Default.Refresh, contentDescription = null)
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.camera_error_retry))
+                        }
+                    }
+                }
+            }
 
             // Top Controls
             Row(
@@ -125,7 +183,7 @@ fun ScannerScreen(
                 Row {
                     // Gallery Button
                     IconButton(
-                        onClick = { 
+                        onClick = {
                             galleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                         },
                         colors = IconButtonDefaults.iconButtonColors(
@@ -135,7 +193,7 @@ fun ScannerScreen(
                     ) {
                         Icon(Icons.Default.PhotoLibrary, contentDescription = stringResource(R.string.gallery), tint = Color.White)
                     }
-                    
+
                     Spacer(Modifier.width(8.dp))
 
                     // Camera Switch Button
@@ -188,22 +246,28 @@ fun ScannerScreen(
                         Icon(Icons.Default.DoneAll, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            text = stringResource(R.string.batch_scans_saved, uiState.batchScanCount),
+                            text = stringResource(R.string.batch_scans_scanned, uiState.batchScanCount),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold
                         )
                     }
                 }
             }
-            
+
             SnackbarHost(
                 hostState = snackbarHostState,
                 modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 80.dp)
             )
         }
     } else {
+        val permanentlyDenied = hasRequestedPermission &&
+            !cameraPermissionState.status.shouldShowRationale
         PermissionDialog(
-            onRequestPermission = { cameraPermissionState.launchPermissionRequest() },
+            permanentlyDenied = permanentlyDenied,
+            onRequestPermission = {
+                hasRequestedPermission = true
+                cameraPermissionState.launchPermissionRequest()
+            },
             onOpenSettings = {
                 val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
                     data = Uri.fromParts("package", context.packageName, null)

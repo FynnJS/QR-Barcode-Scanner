@@ -13,7 +13,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import com.gamingfynn.qrbarcodescanner.ui.theme.NeonCyan
 import com.gamingfynn.qrbarcodescanner.ui.theme.NeonViolet
@@ -32,7 +34,11 @@ fun ScanFrame(modifier: Modifier = Modifier) {
         label = "laser_position"
     )
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.fillMaxSize()) {
+        Canvas(
+            Modifier
+                .fillMaxSize()
+                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+        ) {
             val frameSize = minOf(size.width * 0.78f, size.height * 0.52f)
             val left = (size.width - frameSize) / 2f
             val top = (size.height - frameSize) / 2f
