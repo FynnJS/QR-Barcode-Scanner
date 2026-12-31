@@ -27,6 +27,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.gamingfynn.qrbarcodescanner.R
 import com.gamingfynn.qrbarcodescanner.domain.model.ScanCategory
 import com.gamingfynn.qrbarcodescanner.domain.model.ScanResult
+import com.gamingfynn.qrbarcodescanner.util.CsvExportResult
 import com.gamingfynn.qrbarcodescanner.util.ExportManager
 import java.text.SimpleDateFormat
 import java.util.*
@@ -60,6 +61,19 @@ fun HistoryScreen(
             if (result == SnackbarResult.ActionPerformed) {
                 viewModel.restoreScans(deletedScans)
             }
+        }
+    }
+
+    fun exportScans(scans: List<ScanResult>) {
+        scope.launch {
+            val result = ExportManager.exportToCsv(context, scans)
+            val message = when (result) {
+                is CsvExportResult.Success -> context.getString(R.string.export_success, result.count)
+                CsvExportResult.Empty -> context.getString(R.string.export_empty)
+                is CsvExportResult.Error -> context.getString(result.messageRes)
+            }
+            snackbarHostState.currentSnackbarData?.dismiss()
+            snackbarHostState.showSnackbar(message)
         }
     }
 
@@ -122,7 +136,7 @@ fun HistoryScreen(
                         )
                     }
                     Row {
-                        IconButton(onClick = { ExportManager.exportToCsv(context, uiState.selectedScans) }) {
+                        IconButton(onClick = { exportScans(uiState.selectedScans) }) {
                             Icon(Icons.Default.Share, contentDescription = stringResource(R.string.export_selected))
                         }
                         IconButton(onClick = viewModel::favoriteSelected) {
@@ -153,7 +167,7 @@ fun HistoryScreen(
                         IconButton(onClick = { showStats = true }) {
                             Icon(Icons.Default.BarChart, contentDescription = stringResource(R.string.statistics))
                         }
-                        IconButton(onClick = { ExportManager.exportToCsv(context, uiState.scans) }) {
+                        IconButton(onClick = { exportScans(uiState.scans) }) {
                             Icon(Icons.Default.Share, contentDescription = stringResource(R.string.export_scans))
                         }
                         IconButton(onClick = {

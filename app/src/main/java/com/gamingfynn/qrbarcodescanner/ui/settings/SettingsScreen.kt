@@ -21,6 +21,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.gamingfynn.qrbarcodescanner.BuildConfig
 import com.gamingfynn.qrbarcodescanner.MainViewModel
 import com.gamingfynn.qrbarcodescanner.R
+import kotlinx.coroutines.flow.collect
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -31,19 +32,37 @@ fun SettingsScreen(
     val uiState by viewModel.uiState.collectAsState()
     val mainUiState by mainViewModel.uiState.collectAsState()
     val languageCode = uiState.appLanguage
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { event ->
+            when (event) {
+                is SettingsEvent.ShowMessage -> {
+                    val message = if (event.count != null) {
+                        context.getString(event.messageRes, event.count)
+                    } else {
+                        context.getString(event.messageRes)
+                    }
+                    snackbarHostState.showSnackbar(message)
+                }
+            }
+        }
+    }
 
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .windowInsetsPadding(WindowInsets.safeDrawing)
+                    .padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = stringResource(R.string.settings),
@@ -169,16 +188,15 @@ fun SettingsScreen(
                         modifier = Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        val context = androidx.compose.ui.platform.LocalContext.current
                         val importLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
                             contract = androidx.activity.result.contract.ActivityResultContracts.GetContent(),
                             onResult = { uri ->
-                                uri?.let { viewModel.importBackup(context, it) }
+                                uri?.let { viewModel.importBackup(it) }
                             }
                         )
                         
                         Button(
-                            onClick = { viewModel.exportBackup(context) },
+                            onClick = { viewModel.exportBackup() },
                             modifier = Modifier.fillMaxWidth(),
                             shape = MaterialTheme.shapes.medium
                         ) {
@@ -292,6 +310,14 @@ fun SettingsScreen(
                 }
             }
             Spacer(modifier = Modifier.height(16.dp))
+            }
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .windowInsetsPadding(WindowInsets.safeDrawing)
+                    .padding(16.dp)
+            )
         }
     }
 }

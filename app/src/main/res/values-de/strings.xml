@@ -6,6 +6,9 @@
     <string name="save">Speichern</string>
     <string name="ok">OK</string>
     <string name="export_scans">Scans exportieren</string>
+    <string name="export_success">%1$d Scans exportiert</string>
+    <string name="export_empty">Keine Scans zum Exportieren</string>
+    <string name="export_failed">Export fehlgeschlagen. Bitte versuche es erneut.</string>
     <string name="export_selected">Ausgewählte Scans exportieren</string>
     <string name="favorite_selected">Ausgewählte Scans favorisieren</string>
     <string name="delete_selected">Ausgewählte Scans löschen</string>
@@ -105,6 +108,13 @@
     <string name="backup_import">Backup importieren</string>
     <string name="backup_success">Backup erfolgreich verarbeitet</string>
     <string name="backup_error">Fehler bei der Verarbeitung</string>
+    <string name="backup_export_success">%1$d Scans gesichert</string>
+    <string name="backup_export_empty">Keine Scans für das Backup vorhanden</string>
+    <string name="backup_export_failed">Backup-Export fehlgeschlagen. Bitte versuche es erneut.</string>
+    <string name="backup_import_success">%1$d Scans importiert</string>
+    <string name="backup_import_empty">Die ausgewählte Backup-Datei ist leer</string>
+    <string name="backup_import_invalid">Die ausgewählte Datei ist kein gültiges Backup</string>
+    <string name="backup_import_failed">Backup-Import fehlgeschlagen. Bitte versuche es erneut.</string>
     <string name="qr_size">Größe</string>
     <string name="small">Klein</string>
     <string name="medium">Mittel</string>

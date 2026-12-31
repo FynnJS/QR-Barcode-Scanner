@@ -1,7 +1,7 @@
 # QR & Barcode Scanner – Plan für die restlichen Steps
 
 Stand: 2026-12-30
-Basis: `main` auf `1.2.1` (`versionCode 13`) plus Step 1, Step 2 und Step 3
+Basis: `main` auf `1.2.1` (`versionCode 13`) plus Step 1 bis Step 4
 
 ## Bereits erledigt
 
@@ -38,13 +38,13 @@ Bereits in 1.2.1 behoben und nicht erneut einplanen: Absturz bei Intent-Aktionen
 
 ## Step 4 – Backup und Export härten
 
-**Offen:**
+**Erledigt (2026-12-31):**
 
-- [ ] **Backup-Export ist leer:** `SettingsViewModel.exportBackup` liest `_scans.value` von einem `WhileSubscribed`-State ohne Abonnenten. Stattdessen `repository.getAllScans().first()` verwenden.
-- [ ] **IO aus dem Main-Thread:** Backup-Export/-Import und CSV-Export auf `Dispatchers.IO` ausführen. `BackupManager`/`ExportManager` als suspendierende Funktionen mit Ergebnis-Typen gestalten oder über Use-Cases kapseln.
-- [ ] **CSV:** Alle Felder (`rawValue`, `type`, `category`, `note`) RFC-4180-konform escapen (Anführungszeichen verdoppeln, Felder mit Komma, Anführungszeichen oder Zeilenumbruch quoten), UTF-8-BOM für Excel voranstellen, einheitliche Zeilenenden.
-- [ ] **Feedback und Fehler:** Export/Import mit Ergebnissen (`Success`, `Error`, leer/ungültig) und Snackbar-Feedback in Settings/History; lokalisierte Fehlermeldungen, keine rohen Exception-Texte. Import mit leerer oder kaputter Datei darf nicht still scheitern.
-- [ ] **Backup-Validierung:** Pflichtfelder prüfen, Kategorie-Fallback absichern, JSON-Fehler abfangen.
+- [x] **Backup-Export ist leer:** `SettingsViewModel.exportBackup` liest `_scans.value` von einem `WhileSubscribed`-State ohne Abonnenten. Stattdessen `repository.getAllScans().first()` verwenden.
+- [x] **IO aus dem Main-Thread:** Backup-Export/-Import und CSV-Export auf `Dispatchers.IO` ausführen. `BackupManager`/`ExportManager` als suspendierende Funktionen mit Ergebnis-Typen gestalten oder über Use-Cases kapseln.
+- [x] **CSV:** Alle Felder (`rawValue`, `type`, `category`, `note`) RFC-4180-konform escapen (Anführungszeichen verdoppeln, Felder mit Komma, Anführungszeichen oder Zeilenumbruch quoten), UTF-8-BOM für Excel voranstellen, einheitliche Zeilenenden.
+- [x] **Feedback und Fehler:** Export/Import mit Ergebnissen (`Success`, `Error`, leer/ungültig) und Snackbar-Feedback in Settings/History; lokalisierte Fehlermeldungen, keine rohen Exception-Texte. Import mit leerer oder kaputter Datei darf nicht still scheitern.
+- [x] **Backup-Validierung:** Pflichtfelder prüfen, Kategorie-Fallback absichern, JSON-Fehler abfangen.
 
 **Tests:** Unit-Tests für CSV-Escaping (Umlaute, Anführungszeichen, Kommas, Zeilenumbrüche) und Backup-Roundtrip (dafür `org.json:json` als Testabhängigkeit oder Serialisierung herausziehen); ViewModel-Test mit Fake-Repository, dass Export die Repository-Daten nutzt. Manuell: Export/Import mit Umlauten, Anführungszeichen und Zeilenumbrüchen.
 

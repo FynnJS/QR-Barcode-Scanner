@@ -1,17 +1,28 @@
 package com.gamingfynn.qrbarcodescanner.ui.settings
 
-import android.content.Context
 import android.net.Uri
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.gamingfynn.qrbarcodescanner.R
 import com.gamingfynn.qrbarcodescanner.data.datastore.SettingsDataStore
 import com.gamingfynn.qrbarcodescanner.data.repository.ScanHistoryRepository
-import com.gamingfynn.qrbarcodescanner.domain.model.ScanResult
-import com.gamingfynn.qrbarcodescanner.util.BackupManager
+import com.gamingfynn.qrbarcodescanner.util.BackupExportResult
+import com.gamingfynn.qrbarcodescanner.util.BackupGateway
+import com.gamingfynn.qrbarcodescanner.util.BackupReadResult
 import com.gamingfynn.qrbarcodescanner.util.LocaleHelper
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 data class SettingsUiState(
@@ -26,6 +37,10 @@ data class SettingsUiState(
     val autoDeleteDays: Int = 0,
     val historyLock: Boolean = false
 )
+
+sealed interface SettingsEvent {
+    data class ShowMessage(@param:StringRes val messageRes: Int, val count: Int? = null) : SettingsEvent
+}
 
 private data class FeedbackSettings(
     val darkMode: String,
@@ -46,8 +61,12 @@ private data class PrivacySettings(
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     private val settingsDataStore: SettingsDataStore,
-    private val repository: ScanHistoryRepository
+    private val repository: ScanHistoryRepository,
+    private val backupGateway: BackupGateway
 ) : ViewModel() {
+
+    private val _events = Channel<SettingsEvent>(Channel.BUFFERED)
+    val events: Flow<SettingsEvent> = _events.receiveAsFlow()
 
     private val feedbackSettingsFlow = combine(
         settingsDataStore.darkModeFlow,
@@ -163,19 +182,41 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    private val _scans = repository.getAllScans()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-
-    fun exportBackup(context: Context) {
-        BackupManager.exportBackup(context, _scans.value)
+    fun exportBackup() {
+        viewModelScope.launch {
+            val scans = repository.getAllScans().first()
+            val result = backupGateway.exportBackup(scans)
+            val event = when (result) {
+                is BackupExportResult.Success -> SettingsEvent.ShowMessage(R.string.backup_export_success, result.count)
+                BackupExportResult.Empty -> SettingsEvent.ShowMessage(R.string.backup_export_empty)
+                is BackupExportResult.Error -> SettingsEvent.ShowMessage(result.messageRes)
+            }
+            _events.send(event)
+        }
     }
 
-    fun importBackup(context: Context, uri: Uri) {
+    fun importBackup(uri: Uri) {
         viewModelScope.launch {
-            val list = BackupManager.importBackup(context, uri)
-            if (list != null) {
-                repository.insertScans(list)
+            val result = backupGateway.readBackup(uri)
+            val event = when (result) {
+                is BackupReadResult.Success -> {
+                    val inserted = try {
+                        withContext(Dispatchers.IO) { repository.insertScans(result.scans) }
+                        true
+                    } catch (e: Exception) {
+                        false
+                    }
+                    if (inserted) {
+                        SettingsEvent.ShowMessage(R.string.backup_import_success, result.scans.size)
+                    } else {
+                        SettingsEvent.ShowMessage(R.string.backup_import_failed)
+                    }
+                }
+                BackupReadResult.Empty -> SettingsEvent.ShowMessage(R.string.backup_import_empty)
+                BackupReadResult.Invalid -> SettingsEvent.ShowMessage(R.string.backup_import_invalid)
+                is BackupReadResult.Error -> SettingsEvent.ShowMessage(result.messageRes)
             }
+            _events.send(event)
         }
     }
 }
