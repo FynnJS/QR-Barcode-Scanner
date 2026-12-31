@@ -57,6 +57,27 @@ class CsvFormatterTest {
     }
 
     @Test
+    fun csvNeutralizesSpreadsheetFormulaPrefixes() {
+        val csv = buildHistoryCsv(
+            listOf(
+                scan(
+                    id = 1L,
+                    rawValue = "=SUM(A1:A2)",
+                    type = "-TEXT",
+                    category = ScanCategory.OTHER,
+                    note = "+1-2"
+                ),
+                scan(id = 2L, rawValue = "@cmd", note = "\t=1+1")
+            )
+        )
+        assertTrue(csv.contains("'=SUM(A1:A2)"))
+        assertTrue(csv.contains("'-TEXT"))
+        assertTrue(csv.contains("'+1-2"))
+        assertTrue(csv.contains("'@cmd"))
+        assertTrue(csv.contains("'\t=1+1"))
+    }
+
+    @Test
     fun csvKeepsUmlautsUnchanged() {
         val csv = buildHistoryCsv(
             listOf(scan(rawValue = "Straße – ÄÖÜäöüß", note = "Größe, Prüfung"))

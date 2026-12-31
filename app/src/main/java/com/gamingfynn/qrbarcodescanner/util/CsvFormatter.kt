@@ -4,6 +4,7 @@ import com.gamingfynn.qrbarcodescanner.domain.model.ScanResult
 
 private const val UTF_8_BOM = '\uFEFF'
 private const val CRLF = "\r\n"
+private const val FORMULA_PREFIXES = "=+-@\t\r"
 
 fun buildHistoryCsv(scans: List<ScanResult>): String = buildString {
     append(UTF_8_BOM)
@@ -26,7 +27,8 @@ fun buildHistoryCsv(scans: List<ScanResult>): String = buildString {
 }
 
 private fun escapeCsvField(value: String): String {
-    val needsQuotes = value.any { it == ',' || it == '"' || it == '\r' || it == '\n' }
-    if (!needsQuotes) return value
-    return "\"${value.replace("\"", "\"\"")}\""
+    val safeValue = if (value.isNotEmpty() && value[0] in FORMULA_PREFIXES) "'$value" else value
+    val needsQuotes = safeValue.any { it == ',' || it == '"' || it == '\r' || it == '\n' }
+    if (!needsQuotes) return safeValue
+    return "\"${safeValue.replace("\"", "\"\"")}\""
 }

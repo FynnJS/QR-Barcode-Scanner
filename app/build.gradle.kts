@@ -9,6 +9,10 @@ kotlin {
     jvmToolchain(17)
 }
 
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
 android {
     namespace = "com.gamingfynn.qrbarcodescanner"
     compileSdk = 35
@@ -17,8 +21,8 @@ android {
         applicationId = "com.gamingfynn.qrbarcodescanner"
         minSdk = 26
         targetSdk = 35
-        versionCode = 13
-        versionName = "1.2.1"
+        versionCode = 14
+        versionName = "1.2.2"
 
         buildConfigField("String", "UPDATE_REPO_OWNER", "\"FynnJS\"")
         buildConfigField("String", "UPDATE_REPO_NAME", "\"QR-Barcode-Scanner\"")

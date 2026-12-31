@@ -2,7 +2,7 @@
 
 A privacy-first Android app for scanning, generating, storing, exporting, and acting on QR codes and barcodes.
 
-Current release: **1.2.1** (`versionCode 13`).
+Current release: **1.2.2** (`versionCode 14`).
 
 ## Highlights
 
@@ -11,7 +11,7 @@ Current release: **1.2.1** (`versionCode 13`).
 - QR generation for text, URLs, Wi-Fi, contacts, email, and phone numbers
 - Barcode generation for common linear formats
 - Searchable history with favorites, notes, filters, sorting, bulk actions, undoable deletes, and CSV export
-- Private mode, duplicate protection, scan feedback, and automatic cleanup
+- Private mode, duplicate protection, history lock, scan feedback, and automatic cleanup
 - JSON backup and restore
 - PNG save/share for generated codes
 - Optional GitHub release update checks
@@ -52,9 +52,11 @@ CameraX owns the camera lifecycle. ML Kit performs decoding, while ZXing is used
 
 All visible text, input placeholders, and content descriptions come from the English and German string resources. The language preference defaults to `system`, which follows the Android system language via `AppCompatDelegate`; release notes use the effective app locale from `LocalConfiguration`. Screen content applies top and horizontal `safeDrawing` insets only because the bottom navigation bar already handles the bottom inset, generator previews scale with the available width, and Settings chip groups use `FlowRow` so narrow displays and large fonts stay usable.
 
+CSV exports neutralize spreadsheet formula prefixes in addition to RFC-4180 escaping and the UTF-8 BOM. The activity uses `singleTop` and forwards `onNewIntent` deep links through navigation without stacking duplicate destinations; deep-link targets are parsed by a pure helper with JVM tests. Room schema export is enabled under `app/schemas/`.
+
 ## Privacy and data
 
-Scan history is stored locally in the app database. Private mode prevents newly scanned values from being saved. Optional history locking authenticates with the device screen lock and keeps the history hidden until unlocked. Backups and exports are user-triggered and are written to the app cache before Android's share sheet is opened. The app only uses network access for the optional GitHub update check and download flow.
+Scan history is stored locally in the app database. Private mode prevents newly scanned values from being saved. Optional history locking authenticates with the device screen lock and keeps the history hidden until unlocked. Backups and exports are user-triggered and are written to the app cache before Android's share sheet is opened. The app only uses network access for the optional GitHub update check and download flow. Android automatic cloud backup excludes the local scan database and settings DataStore; use the in-app JSON backup/export for manual backups.
 
 Camera access is required for live scanning. Gallery scanning uses Android's document/media picker and does not require broad storage access. Connecting to a Wi-Fi network uses Android's system dialog; the app requests location permission on Android 10–12 or nearby Wi-Fi permission on Android 13+ only for that action.
 
@@ -67,7 +69,7 @@ The app checks the latest GitHub release once per app session from the public re
 - **Camera unavailable:** verify the camera permission and that another app is not using the camera.
 - **No code found in an image:** use a sharp, well-lit image with sufficient contrast and a complete code visible.
 - **Sharing fails:** confirm that a compatible mail, storage, or sharing app is installed.
-- **Update cannot install:** enable permission to install unknown apps for this application, then retry.
+- **Update cannot install:** enable permission to install unknown apps for this application, then retry. Android also requires the update to be signed with the same certificate as the installed app; if an older debug-signed build was installed, uninstall it once and install the new APK.
 - **Build issues:** use Java 17 and run `./gradlew clean` only when normal incremental builds are insufficient.
 
 ## Contribution and maintenance

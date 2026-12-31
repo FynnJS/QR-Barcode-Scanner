@@ -1,5 +1,34 @@
 # QR & Barcode Scanner - Release Notes
 
+## [1.2.2] - 2026-12-31
+### Added
+- **History lock:** Optional device-authentication lock for the scan history.
+- **System language:** The app follows the Android system language by default; English and German can be selected in Settings.
+- **Wi-Fi connect:** Android 10+ opens the system add-network dialog with a Wi-Fi suggestion; older versions and unsupported cases copy the Wi-Fi data with a clear notice.
+- **Undo deletes:** Deleting a scan or the current selection can be undone from the snackbar.
+
+### Changed
+- **App name:** Unified as "QR & Barcode Scanner" in both languages.
+- **Duplicate protection:** Default window is now 2000 ms, adjustable in 1000-ms steps; sliders save when the drag ends.
+- **Generator:** The preview scales with the screen width, and all placeholders follow the app language.
+- **Layout & contrast:** Chips wrap on narrow displays, insets align with the bottom bar, and selected chips and navigation stay readable in light and dark themes.
+- **Settings:** Appearance options are grouped, and obsolete strings were removed.
+
+### Fixed
+- **History:** Immediate search updates, correct filter/sort/date boundaries, selection pruning, statistics and export over all scans, and safe undo behavior.
+- **Backup & export:** Backup export works without open Settings observers. CSV export uses RFC-4180 escaping, UTF-8 BOM, CRLF endings, and neutralizes spreadsheet formula prefixes. Import/export show localized feedback.
+- **Scanner & camera:** Hardened CameraX lifecycle and cleanup, localized camera errors with retry, permanent permission guidance, off-main-thread gallery decoding, and selection of the first barcode with a value.
+- **Actions & parser:** Case-insensitive prefixes, decoded `mailto:` parameters, Wi-Fi/VCard/MATMSG escaping and unfolding, non-blank contact extras, and sheet closing after each action.
+- **Auto-delete:** Runs at app startup and immediately when the setting changes, not only when Settings is opened.
+- **Gallery save:** Asks for storage permission on Android 8–9, cleans up failed MediaStore entries, and reports localized errors.
+- **Localization:** Moved all visible texts and placeholders to string resources.
+- **Deep links:** Shortcuts and `qrscanner://` links are handled while the app is open without stacking duplicate screens.
+
+### Technical
+- **Version:** Updated to `versionCode 14` / `versionName 1.2.2`.
+- **Privacy:** Automatic cloud backup excludes the local scan database and settings DataStore; explicit JSON backup/export remains available.
+- **Data:** Room schema export is enabled, and the version 2 schema is checked in.
+
 ## [1.2.1] - 2026-09-02
 ### Changed
 - **Visual identity:** Replaced the generic Material appearance with a distinctive neon-night scanner design.

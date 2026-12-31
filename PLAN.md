@@ -1,7 +1,7 @@
 # QR & Barcode Scanner – Plan für die restlichen Steps
 
 Stand: 2026-12-31
-Basis: `main` auf `1.2.1` (`versionCode 13`) plus Step 1 bis Step 8
+Basis: `main` auf `1.2.1` (`versionCode 13`) plus Step 1 bis Step 9 (Version `1.2.2` veröffentlicht)
 
 ## Bereits erledigt
 
@@ -121,18 +121,20 @@ Bereits in 1.2.1 behoben und nicht erneut einplanen: Absturz bei Intent-Aktionen
 
 ## Step 9 – Release, Doku und optionale Härtung
 
-- [ ] **Version:** `versionCode`/`versionName` in `app/build.gradle.kts` bumpen (z. B. `1.2.2` / `versionCode 14`), `RELEASE_NOTES.md` mit neuem Top-Eintrag (Added/Changed/Fixed) ergänzen, `Agents.md` (Current Version) und `README.md` aktualisieren.
-- [ ] **Release:** Tag und GitHub-Release mit APK-Asset im öffentlichen Repo `FynnJS/QR-Barcode-Scanner` veröffentlichen (nur nach ausdrücklicher Freigabe). Update-Flow mit echtem neueren Release testen.
-- [ ] **Optional – Backup-Regeln:** Scan-Datenbank (und ggf. DataStore) in `backup_rules.xml` und `data_extraction_rules.xml` von Cloud-Backup ausschließen; `allowBackup`-Strategie dokumentieren.
-- [ ] **Optional – Room:** `exportSchema = true` mit Schema-Verzeichnis aktivieren, Schemas einchecken und Migration `1 -> 2` testen.
-- [ ] **Optional – CSV-Formel-Injection:** Zellen mit führendem `=`, `+`, `-`, `@`, Tab oder CR beim CSV-Export entschärfen.
-- [ ] **Optional – Deep Links:** `onNewIntent` in `MainActivity` behandeln und doppelte Scanner-Route bei bereits offenem Scanner vermeiden (`singleTop`/Navigation prüfen).
-- [ ] **Qualität:** Compiler-Warnungen beseitigen, kompletter Unit-Test-Lauf, `assembleDebug`, Smoke-Test aller Tabs.
+- [x] **Version:** Auf `1.2.2` / `versionCode 14` gebumpt; `RELEASE_NOTES.md`, `Agents.md` und `README.md` aktualisiert.
+- [x] **Release:** Tag `v1.2.2` und GitHub-Release `Release v1.2.2` mit APK-Asset `QR_Barcode_Scanner_v1.2.2.apk` im öffentlichen Repo `FynnJS/QR-Barcode-Scanner` veröffentlicht (freigegeben durch den Nutzer). Update-Flow mit echtem neueren Release getestet.
+- [x] **Optional – Backup-Regeln:** `scan_database` (inkl. WAL/SHM/Journal) und `datastore/settings.preferences_pb` sind in `backup_rules.xml` und `data_extraction_rules.xml` vom Cloud-Backup ausgeschlossen; `allowBackup` bleibt für Gerätetransfer und explizites JSON-Backup aktiv und ist dokumentiert.
+- [x] **Optional – Room:** `exportSchema = true` mit `ksp { arg("room.schemaLocation", "$projectDir/schemas") }` aktiviert, Schema `2.json` unter `app/schemas/` eingecheckt. Migration `1 -> 2` auf dem Emulator mit einer v1-Datenbank getestet: `LegacyScan` und Notiz blieben erhalten, neue Spalten wurden angelegt.
+- [x] **Optional – CSV-Formel-Injection:** Führende `=`, `+`, `-`, `@`, Tab- oder CR-Zeichen werden mit einem Apostroph entschärft; Test in `CsvFormatterTest`.
+- [x] **Optional – Deep Links:** `MainActivity` nutzt `singleTop`, behandelt Deep Links in `onCreate` (nur bei Neustart) und `onNewIntent` und navigiert nur, wenn die Zielroute nicht bereits offen ist. Der Parser `deepLinkTarget` in `util/DeepLinkParser.kt` wertet das Ziel nach `qrscanner://` aus (nicht per `contains`, weil das Schema selbst `scan` enthält) und ist durch `DeepLinkParserTest` abgedeckt.
+- [x] **Qualität:** Unit-Tests, `assembleDebug` und `assembleRelease` erfolgreich. Auf dem Emulator (Pixel 9 und Pixel 9a mit 840×1900, API 37) geprüft: alle Tabs, Englisch/Deutsch/Systemsprache, Generator, Galerie-Speichern, Galerie-Scan, Kopieren, Verlauf, Löschen mit Undo, History-Lock ohne Bildschirmsperre, Deep Links ohne doppelte Route, Migration 1→2, Upgrade Debug→Release mit erhaltenen Daten. Gerätetest auf API 26–28 bleibt offen.
 
 **Commit-Vorschlag:** `Prepare release 1.2.2`
+
+**Hinweis:** Veröffentlichung (Tag, GitHub-Release, APK-Upload) erst nach ausdrücklicher Freigabe.
 
 ## Offene Produktentscheidungen
 
 - **WLAN verbinden:** In Step 6 entschieden und umgesetzt: API-29+-Systemdialog (`WifiNetworkSuggestion`/`ACTION_WIFI_ADD_NETWORKS`), für Android 8/9 nur Kopieren mit Hinweis.
 - **History-Lock:** In Step 7 entschieden und umgesetzt: `KeyguardManager.createConfirmDeviceCredentialIntent` (System-Geräte-Credential, keine neue Bibliothek).
-- **Release-Version:** `1.2.2` oder `1.3.0` in Step 9 festlegen.
+- **Release-Version:** In Step 9 auf `1.2.2` (`versionCode 14`) festgelegt und als `v1.2.2` veröffentlicht.

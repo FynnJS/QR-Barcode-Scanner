@@ -1,5 +1,6 @@
 package com.gamingfynn.qrbarcodescanner
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -46,8 +47,10 @@ import com.gamingfynn.qrbarcodescanner.ui.theme.NeonViolet
 import com.gamingfynn.qrbarcodescanner.util.LocaleHelper
 import com.gamingfynn.qrbarcodescanner.util.UpdateInfo
 import com.gamingfynn.qrbarcodescanner.util.UpdateInstallResult
+import com.gamingfynn.qrbarcodescanner.util.deepLinkTarget
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -58,10 +61,31 @@ class MainActivity : AppCompatActivity() {
     lateinit var settingsDataStore: SettingsDataStore
 
     private val viewModel: MainViewModel by viewModels()
+    private val deepLinkRoute = MutableStateFlow<String?>(null)
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleDeepLink(intent)
+    }
+
+    private fun handleDeepLink(intent: Intent?) {
+        val route = when (deepLinkTarget(intent?.data?.toString())) {
+            "scan" -> Screen.Scanner.route
+            "generate" -> Screen.Generator.route
+            else -> null
+        }
+        if (route != null) {
+            deepLinkRoute.value = route
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) {
+            handleDeepLink(intent)
+        }
 
         lifecycleScope.launch {
             val lang = settingsDataStore.appLanguageFlow.first()
@@ -73,6 +97,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         setContent {
+            val pendingRoute by deepLinkRoute.collectAsState()
             val darkMode by settingsDataStore.darkModeFlow.collectAsState(initial = "system")
             val dynamicColor by settingsDataStore.dynamicColorFlow.collectAsState(initial = true)
             val historyLockEnabled by produceState<Boolean?>(
@@ -95,7 +120,9 @@ class MainActivity : AppCompatActivity() {
                 MainScreen(
                     viewModel = viewModel,
                     darkTheme = darkTheme,
-                    historyLockEnabled = historyLockEnabled
+                    historyLockEnabled = historyLockEnabled,
+                    deepLinkRoute = pendingRoute,
+                    onDeepLinkHandled = { deepLinkRoute.value = null }
                 )
             }
         }
@@ -113,21 +140,24 @@ sealed class Screen(val route: String, val resourceId: Int, val icon: ImageVecto
 fun MainScreen(
     viewModel: MainViewModel,
     darkTheme: Boolean = androidx.compose.foundation.isSystemInDarkTheme(),
-    historyLockEnabled: Boolean? = null
+    historyLockEnabled: Boolean? = null,
+    deepLinkRoute: String? = null,
+    onDeepLinkHandled: () -> Unit = {}
 ) {
     val navController = rememberNavController()
     val uiState by viewModel.uiState.collectAsState()
-    val context = androidx.compose.ui.platform.LocalContext.current
-
-    LaunchedEffect(Unit) {
-        val intent = (context as? android.app.Activity)?.intent
-        val data = intent?.data?.toString()
-        if (data != null) {
-            when {
-                data.contains("scan") -> navController.navigate(Screen.Scanner.route)
-                data.contains("generate") -> navController.navigate(Screen.Generator.route)
+    LaunchedEffect(deepLinkRoute) {
+        val route = deepLinkRoute ?: return@LaunchedEffect
+        if (navController.currentDestination?.route != route) {
+            navController.navigate(route) {
+                popUpTo(navController.graph.findStartDestination().id) {
+                    saveState = true
+                }
+                launchSingleTop = true
+                restoreState = true
             }
         }
+        onDeepLinkHandled()
     }
 
     val items = remember {
