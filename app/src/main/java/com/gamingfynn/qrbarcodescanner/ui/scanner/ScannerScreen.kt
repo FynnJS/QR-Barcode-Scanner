@@ -1,16 +1,22 @@
 package com.gamingfynn.qrbarcodescanner.ui.scanner
 
 import android.Manifest
+import android.app.SearchManager
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.net.wifi.WifiNetworkSuggestion
+import android.os.Build
+import android.provider.ContactsContract
 import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.RequiresApi
 import androidx.compose.animation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -28,17 +34,22 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.gamingfynn.qrbarcodescanner.MainViewModel
 import com.gamingfynn.qrbarcodescanner.R
+import com.gamingfynn.qrbarcodescanner.domain.model.QrType
 import com.gamingfynn.qrbarcodescanner.domain.model.ScanContent
 import com.gamingfynn.qrbarcodescanner.ui.components.PermissionDialog
 import com.gamingfynn.qrbarcodescanner.ui.components.ResultBottomSheet
+import com.gamingfynn.qrbarcodescanner.ui.components.ScanAction
 import com.gamingfynn.qrbarcodescanner.ui.components.ScanFrame
+import com.gamingfynn.qrbarcodescanner.util.QrPayloadBuilder
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.isGranted
 import com.google.accompanist.permissions.rememberPermissionState
 import com.google.accompanist.permissions.shouldShowRationale
+import java.util.Locale
 
 @OptIn(ExperimentalPermissionsApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -54,6 +65,23 @@ fun ScannerScreen(
     var hasRequestedPermission by rememberSaveable { mutableStateOf(false) }
     var cameraError by remember { mutableStateOf<CameraError?>(null) }
     var cameraRetryKey by remember { mutableIntStateOf(0) }
+    var pendingWifiConnect by remember { mutableStateOf<ScanContent.Wifi?>(null) }
+
+    val wifiPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions(),
+        onResult = { results ->
+            val wifi = pendingWifiConnect
+            pendingWifiConnect = null
+            if (wifi != null) {
+                if (results.values.any { it }) {
+                    launchWifiAddNetworkDialog(context, wifi)
+                } else {
+                    copyWifiToClipboard(context, wifi)
+                    Toast.makeText(context, context.getString(R.string.wifi_permission_denied), Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    )
 
     val galleryLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia(),
@@ -282,46 +310,168 @@ fun ScannerScreen(
         ResultBottomSheet(
             result = result,
             onDismiss = viewModel::onDismissBottomSheet,
-            onAction = { content -> handleScanAction(context, content, actionUnavailableLabel) }
+            onAction = { action ->
+                handleScanAction(
+                    context = context,
+                    action = action,
+                    unavailableLabel = actionUnavailableLabel,
+                    onRequestWifiPermissions = { wifi ->
+                        pendingWifiConnect = wifi
+                        wifiPermissionLauncher.launch(requiredWifiPermissions())
+                    }
+                )
+                viewModel.onDismissBottomSheet()
+            }
         )
     }
 }
 
-private fun handleScanAction(context: Context, content: ScanContent, unavailableLabel: String) {
-    fun launchSafely(intent: Intent) {
-        runCatching { context.startActivity(intent) }
-            .onFailure { Toast.makeText(context, unavailableLabel, Toast.LENGTH_SHORT).show() }
+private fun requiredWifiPermissions(): Array<String> =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        arrayOf(Manifest.permission.NEARBY_WIFI_DEVICES)
+    } else {
+        arrayOf(
+            Manifest.permission.ACCESS_FINE_LOCATION,
+            Manifest.permission.ACCESS_COARSE_LOCATION
+        )
     }
-    when (content) {
-        is ScanContent.Url -> {
-            launchSafely(Intent(Intent.ACTION_VIEW, Uri.parse(content.url)))
+
+private fun hasWifiPermissions(context: Context): Boolean =
+    requiredWifiPermissions().any {
+        ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
+    }
+
+private fun handleScanAction(
+    context: Context,
+    action: ScanAction,
+    unavailableLabel: String,
+    onRequestWifiPermissions: (ScanContent.Wifi) -> Unit
+) {
+    when (action) {
+        is ScanAction.OpenBrowser -> {
+            launchSafely(context, Intent(Intent.ACTION_VIEW, Uri.parse(action.url)), unavailableLabel)
         }
-        is ScanContent.Email -> {
-            val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:${content.address}")).apply {
-                putExtra(Intent.EXTRA_SUBJECT, content.subject)
-                putExtra(Intent.EXTRA_TEXT, content.body)
+        is ScanAction.CopyText -> {
+            copyToClipboard(context, action.text)
+            Toast.makeText(context, context.getString(R.string.copied_to_clipboard), Toast.LENGTH_SHORT).show()
+        }
+        is ScanAction.SearchWeb -> {
+            val searchIntent = Intent(Intent.ACTION_WEB_SEARCH).apply {
+                putExtra(SearchManager.QUERY, action.query)
             }
-            launchSafely(intent)
-        }
-        is ScanContent.Phone -> {
-            launchSafely(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${content.number}")))
-        }
-        is ScanContent.Contact -> {
-            val intent = Intent(android.provider.ContactsContract.Intents.Insert.ACTION).apply {
-                type = android.provider.ContactsContract.RawContacts.CONTENT_TYPE
-                putExtra(android.provider.ContactsContract.Intents.Insert.NAME, content.name)
-                putExtra(android.provider.ContactsContract.Intents.Insert.PHONE, content.phone)
-                putExtra(android.provider.ContactsContract.Intents.Insert.EMAIL, content.email)
+            val searchStarted = runCatching { context.startActivity(searchIntent) }.isSuccess
+            if (!searchStarted) {
+                val browserIntent = Intent(
+                    Intent.ACTION_VIEW,
+                    Uri.parse("https://www.google.com/search?q=${Uri.encode(action.query)}")
+                )
+                launchSafely(context, browserIntent, unavailableLabel)
             }
-            launchSafely(intent)
         }
-        is ScanContent.Text, is ScanContent.Wifi -> {
-            val value = when (content) {
-                is ScanContent.Text -> content.content
-                is ScanContent.Wifi -> "WIFI:S:${content.ssid};T:${content.encryption};P:${content.password};;"
+        is ScanAction.CopyWifi -> {
+            copyWifiToClipboard(context, action.wifi)
+            Toast.makeText(context, context.getString(R.string.wifi_copied), Toast.LENGTH_SHORT).show()
+        }
+        is ScanAction.ConnectWifi -> {
+            val wifi = action.wifi
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+                copyWifiToClipboard(context, wifi)
+                Toast.makeText(context, context.getString(R.string.wifi_connect_unsupported), Toast.LENGTH_LONG).show()
+            } else if (hasWifiPermissions(context)) {
+                launchWifiAddNetworkDialog(context, wifi)
+            } else {
+                onRequestWifiPermissions(wifi)
             }
-            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            clipboard.setPrimaryClip(ClipData.newPlainText("Scan", value))
+        }
+        is ScanAction.AddContact -> {
+            val intent = Intent(ContactsContract.Intents.Insert.ACTION).apply {
+                type = ContactsContract.RawContacts.CONTENT_TYPE
+                action.contact.name.takeIf { it.isNotBlank() }?.let {
+                    putExtra(ContactsContract.Intents.Insert.NAME, it)
+                }
+                action.contact.phone?.takeIf { it.isNotBlank() }?.let {
+                    putExtra(ContactsContract.Intents.Insert.PHONE, it)
+                }
+                action.contact.email?.takeIf { it.isNotBlank() }?.let {
+                    putExtra(ContactsContract.Intents.Insert.EMAIL, it)
+                }
+                action.contact.organization?.takeIf { it.isNotBlank() }?.let {
+                    putExtra(ContactsContract.Intents.Insert.COMPANY, it)
+                }
+            }
+            launchSafely(context, intent, unavailableLabel)
+        }
+        is ScanAction.SendEmail -> {
+            val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:${action.email.address}")).apply {
+                action.email.subject?.takeIf { it.isNotBlank() }?.let {
+                    putExtra(Intent.EXTRA_SUBJECT, it)
+                }
+                action.email.body?.takeIf { it.isNotBlank() }?.let {
+                    putExtra(Intent.EXTRA_TEXT, it)
+                }
+            }
+            launchSafely(context, intent, unavailableLabel)
+        }
+        is ScanAction.Dial -> {
+            launchSafely(context, Intent(Intent.ACTION_DIAL, Uri.parse("tel:${action.number}")), unavailableLabel)
         }
     }
+}
+
+@RequiresApi(Build.VERSION_CODES.Q)
+private fun launchWifiAddNetworkDialog(context: Context, wifi: ScanContent.Wifi) {
+    if (wifi.ssid.isBlank()) {
+        copyWifiToClipboard(context, wifi)
+        Toast.makeText(context, context.getString(R.string.wifi_invalid_data), Toast.LENGTH_LONG).show()
+        return
+    }
+    val encryption = wifi.encryption.trim().lowercase(Locale.ROOT)
+    if (encryption == "wep") {
+        copyWifiToClipboard(context, wifi)
+        Toast.makeText(context, context.getString(R.string.wifi_wep_unsupported), Toast.LENGTH_LONG).show()
+        return
+    }
+    val suggestion = try {
+        val builder = WifiNetworkSuggestion.Builder().setSsid(wifi.ssid)
+        when {
+            encryption.isEmpty() || encryption == "nopass" || encryption == "none" || encryption == "open" -> Unit
+            encryption.contains("wpa3") || encryption == "sae" -> builder.setWpa3Passphrase(wifi.password)
+            else -> builder.setWpa2Passphrase(wifi.password)
+        }
+        builder.build()
+    } catch (e: Exception) {
+        copyWifiToClipboard(context, wifi)
+        Toast.makeText(context, context.getString(R.string.wifi_invalid_data), Toast.LENGTH_LONG).show()
+        return
+    }
+    val networks = arrayListOf(suggestion)
+    val intent = Intent(Settings.ACTION_WIFI_ADD_NETWORKS).apply {
+        putParcelableArrayListExtra(Settings.EXTRA_WIFI_NETWORK_LIST, networks)
+    }
+    val started = runCatching { context.startActivity(intent) }.isSuccess
+    if (!started) {
+        copyWifiToClipboard(context, wifi)
+        Toast.makeText(context, context.getString(R.string.wifi_connect_unavailable), Toast.LENGTH_LONG).show()
+    }
+}
+
+private fun launchSafely(context: Context, intent: Intent, unavailableLabel: String) {
+    runCatching { context.startActivity(intent) }
+        .onFailure { Toast.makeText(context, unavailableLabel, Toast.LENGTH_SHORT).show() }
+}
+
+private fun copyToClipboard(context: Context, value: String) {
+    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+    clipboard.setPrimaryClip(ClipData.newPlainText("Scan", value))
+}
+
+private fun copyWifiToClipboard(context: Context, wifi: ScanContent.Wifi) {
+    val payload = QrPayloadBuilder.build(
+        QrType.Wifi(
+            ssid = wifi.ssid,
+            password = wifi.password,
+            encryption = wifi.encryption
+        )
+    )
+    copyToClipboard(context, payload)
 }

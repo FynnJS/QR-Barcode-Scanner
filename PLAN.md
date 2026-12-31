@@ -1,7 +1,7 @@
 # QR & Barcode Scanner – Plan für die restlichen Steps
 
 Stand: 2026-12-31
-Basis: `main` auf `1.2.1` (`versionCode 13`) plus Step 1 bis Step 5
+Basis: `main` auf `1.2.1` (`versionCode 13`) plus Step 1 bis Step 6
 
 ## Bereits erledigt
 
@@ -68,23 +68,23 @@ Bereits in 1.2.1 behoben und nicht erneut einplanen: Absturz bei Intent-Aktionen
 
 ## Step 6 – Scan-Aktionen und ContentParser
 
+**Erledigt (2026-12-31):**
+
 **Entscheidung:** WLAN-Aktion wird beides: Daten kopieren und echte Verbindung anbieten (je nach Nutzerwahl).
 
-**Offen:**
+- [x] **ContentParser – Groß-/Kleinschreibung:** Präfixe überall case-insensitiv behandeln und beim Entfernen korrekt abschneiden (`TEL:`/`tel:`, `MAILTO:`/`mailto:`, `WIFI:`, `BEGIN:VCARD`, `MATMSG:`).
+- [x] **WLAN-Parser:** Escapes (`\;`, `\,`, `\:`, `\\`, `\"`), Feldreihenfolge und fehlende Felder robust parsen; unescape; kompatibel zur Ausgabe von `QrPayloadBuilder`. Offene Netze (`T:nopass`) korrekt darstellen.
+- [x] **vCard:** Gefaltete Zeilen (Fortsetzung mit Leerzeichen/Tab) entfalten, Escapes (`\n`, `\,`, `\;`, `\\`) auflösen, `FN`, `N`, `ORG`, `TEL` (auch mit Parametern wie `TEL;TYPE=CELL:`) und `EMAIL` robust lesen.
+- [x] **E-Mail:** `mailto:`-Query dekodieren (jetzt ohne Android-`Uri` im Parser) und `MATMSG:` mit Escapes parsen; Parser ist reines Kotlin und JVM-testbar.
+- [x] **Telefon:** Präfix case-insensitiv entfernen und Nummer trimmen.
+- [x] **Aktionen im Ergebnis-Sheet:**
+  - [x] „Text kopieren“ kopiert und schließt das Sheet mit Feedback.
+  - [x] „Google-Suche“ startet `Intent(Intent.ACTION_WEB_SEARCH)` mit `SearchManager.QUERY`; Fallback auf Browser-Suche.
+  - [x] WLAN: „WLAN-Daten kopieren“ mit Feedback und „Mit WLAN verbinden“ als echte Aktion. Android 10+ nutzt `WifiNetworkSuggestion` mit `Settings.ACTION_WIFI_ADD_NETWORKS`; Berechtigungen (`CHANGE_WIFI_STATE`, Standort auf API 29–32, Nähe-WLAN auf API 33+) sind deklariert und werden vor dem Verbinden angefragt. Android 8/9 kopiert die Daten mit klarer Meldung; WEP und ungültige Daten fallen ebenfalls sauber auf Kopieren mit Hinweis zurück.
+  - [x] Sheet nach jeder Aktion schließen; Kopieren mit Feedback; alle Intents weiterhin mit `runCatching` und lokalisierter Fehlermeldung.
+  - [x] Kontakt-Intent: leere Extras werden nicht gesetzt; Organisation wird mitgegeben.
 
-- [ ] **ContentParser – Groß-/Kleinschreibung:** Präfixe überall case-insensitiv behandeln und beim Entfernen korrekt abschneiden (`TEL:`/`tel:`, `MAILTO:`/`mailto:`, `WIFI:`, `BEGIN:VCARD`, `MATMSG:`).
-- [ ] **WLAN-Parser:** Escapes (`\;`, `\,`, `\:`, `\\`, `\"`), Feldreihenfolge und fehlende Felder robust parsen; unescape; kompatibel zur Ausgabe von `QrPayloadBuilder`. Offene Netze (`T:nopass`) korrekt darstellen.
-- [ ] **vCard:** Gefaltete Zeilen (Fortsetzung mit Leerzeichen/Tab) entfalten, Escapes (`\n`, `\,`, `\;`, `\\`) auflösen, `FN`, `N`, `ORG`, `TEL` (auch mit Parametern wie `TEL;TYPE=CELL:`) und `EMAIL` robust lesen.
-- [ ] **E-Mail:** `mailto:`-Query dekodieren (bereits per `Uri.getQueryParameter` vorhanden, absichern/testen) und `MATMSG:` mit Escapes parsen; Parser von Android-`Uri` entkoppeln oder JVM-testbar machen.
-- [ ] **Telefon:** Präfix case-insensitiv entfernen und Nummer trimmen.
-- [ ] **Aktionen im Ergebnis-Sheet:**
-  - [ ] „Text kopieren“ kopiert und schließt das Sheet mit Feedback.
-  - [ ] „Google-Suche“ startet `Intent(Intent.ACTION_WEB_SEARCH)` mit `SearchManager.QUERY`; Fallback auf Browser-Suche.
-  - [ ] WLAN: „WLAN-Daten kopieren“ mit Feedback und „Mit WLAN verbinden“ als echte Aktion. Für Android 10+ `WifiNetworkSuggestion`/Systemdialog (`Settings.ACTION_WIFI_ADD_NETWORKS`) oder `WifiNetworkSpecifier` nutzen; benötigte Berechtigungen (`CHANGE_WIFI_STATE`, Standort/Nähe je nach API) deklarieren und abfragen. Auf Android 8/9 sauberen Fallback mit klarer Meldung (nicht crashen, nicht fälschlich „verbunden“ melden).
-  - [ ] Sheet nach jeder Aktion schließen; Kopieren mit Feedback; alle Intents weiterhin mit `runCatching` und lokalisierter Fehlermeldung.
-  - [ ] Kontakt-Intent: leere Extras nicht setzen.
-
-**Tests:** Unit-Tests für `ContentParser` (URL, E-Mail inkl. Query-Escapes, Telefon, WLAN mit Escapes/offen, vCard gefaltet/escaped, Groß-/Kleinschreibung). Manuell: URL, E-Mail, Telefon, Kontakt, Google-Suche, WLAN kopieren/verbinden.
+**Tests:** Unit-Tests für `ContentParser` (URL, E-Mail inkl. Query-Escapes, Telefon, WLAN mit Escapes/offen, vCard gefaltet/escaped, Groß-/Kleinschreibung) in `ContentParserTest`. Manuell: URL, E-Mail, Telefon, Kontakt, Google-Suche, WLAN kopieren/verbinden.
 
 **Commit-Vorschlag:** `Fix scan actions and improve content parsing`
 
@@ -133,6 +133,6 @@ Bereits in 1.2.1 behoben und nicht erneut einplanen: Absturz bei Intent-Aktionen
 
 ## Offene Produktentscheidungen
 
-- **WLAN verbinden:** API-29+-Systemdialog (`WifiNetworkSuggestion`/`ACTION_WIFI_ADD_NETWORKS`) ist vorgesehen; für Android 8/9 ist der Fallback (nur kopieren mit Hinweis) noch zu bestätigen.
+- **WLAN verbinden:** In Step 6 entschieden und umgesetzt: API-29+-Systemdialog (`WifiNetworkSuggestion`/`ACTION_WIFI_ADD_NETWORKS`), für Android 8/9 nur Kopieren mit Hinweis.
 - **History-Lock:** Umsetzung mit System-Geräte-Credential (ohne neue Bibliothek) oder `BiometricPrompt` (mit neuer Abhängigkeit) in Step 7 festlegen.
 - **Release-Version:** `1.2.2` oder `1.3.0` in Step 9 festlegen.

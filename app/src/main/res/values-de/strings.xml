@@ -34,6 +34,14 @@
     <string name="scan_result">Ergebnis</string>
     <string name="open_browser">Im Browser öffnen</string>
     <string name="connect_wifi">Mit WLAN verbinden</string>
+    <string name="wifi_copy">WLAN-Daten kopieren</string>
+    <string name="wifi_copied">WLAN-Daten kopiert</string>
+    <string name="wifi_permission_denied">Für die WLAN-Verbindung ist eine Berechtigung erforderlich. Die WLAN-Daten wurden kopiert.</string>
+    <string name="wifi_connect_unsupported">Das Verbinden mit WLAN wird auf Android 8 und 9 nicht unterstützt. Die WLAN-Daten wurden kopiert.</string>
+    <string name="wifi_wep_unsupported">WEP-Netzwerke können nicht automatisch hinzugefügt werden. Die WLAN-Daten wurden kopiert.</string>
+    <string name="wifi_connect_unavailable">Die WLAN-Einstellungen sind auf diesem Gerät nicht verfügbar. Die WLAN-Daten wurden kopiert.</string>
+    <string name="wifi_invalid_data">Die WLAN-Daten sind ungültig und wurden in die Zwischenablage kopiert.</string>
+    <string name="copied_to_clipboard">In die Zwischenablage kopiert</string>
     <string name="add_contact">Kontakt hinzufügen</string>
     <string name="send_email">E-Mail senden</string>
     <string name="call">Anrufen</string>

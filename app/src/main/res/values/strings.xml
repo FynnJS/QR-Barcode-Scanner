@@ -34,6 +34,14 @@
     <string name="scan_result">Scan Result</string>
     <string name="open_browser">Open Browser</string>
     <string name="connect_wifi">Connect to WiFi</string>
+    <string name="wifi_copy">Copy Wi-Fi data</string>
+    <string name="wifi_copied">Wi-Fi data copied</string>
+    <string name="wifi_permission_denied">Permission is required to connect to Wi-Fi. The Wi-Fi data was copied.</string>
+    <string name="wifi_connect_unsupported">Connecting to Wi-Fi is not supported on Android 8 and 9. The Wi-Fi data was copied.</string>
+    <string name="wifi_wep_unsupported">WEP networks cannot be added automatically. The Wi-Fi data was copied.</string>
+    <string name="wifi_connect_unavailable">Wi-Fi settings are not available on this device. The Wi-Fi data was copied.</string>
+    <string name="wifi_invalid_data">The Wi-Fi data is invalid and was copied to the clipboard.</string>
+    <string name="copied_to_clipboard">Copied to clipboard</string>
     <string name="add_contact">Add Contact</string>
     <string name="send_email">Send Email</string>
     <string name="call">Call</string>
