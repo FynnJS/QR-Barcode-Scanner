@@ -10,10 +10,14 @@ import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
 
+interface ScanHistoryCleaner {
+    suspend fun deleteOlderThan(cutoff: Long)
+}
+
 @Singleton
 class ScanHistoryRepository @Inject constructor(
     private val scanDao: ScanDao
-) {
+) : ScanHistoryCleaner {
     fun getAllScans(): Flow<List<ScanResult>> {
         return scanDao.getAllScans().map { entities ->
             entities.map { it.toDomain() }
@@ -54,7 +58,7 @@ class ScanHistoryRepository @Inject constructor(
         scanDao.insertScans(entities)
     }
 
-    suspend fun deleteOlderThan(cutoff: Long) {
+    override suspend fun deleteOlderThan(cutoff: Long) {
         scanDao.deleteOlderThan(cutoff)
     }
 

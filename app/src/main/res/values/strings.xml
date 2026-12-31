@@ -134,6 +134,10 @@
     <string name="large">Large</string>
     <string name="save_gallery">Save to Gallery</string>
     <string name="qr_saved">QR Code saved to gallery</string>
+    <string name="qr_save_failed">QR code could not be saved to the gallery. Please try again.</string>
+    <string name="qr_save_permission_required">Storage permission is required to save the QR code on Android 8 and 9.</string>
+    <string name="qr_share_chooser_title">Share QR code</string>
+    <string name="qr_share_failed">QR code could not be shared. Please try again.</string>
     <string name="torch_error_front_camera">The front camera does not support the flashlight.</string>
 
     <string name="dark_mode">Dark Mode</string>
@@ -146,7 +150,12 @@
     <string name="scan_cooldown">Scan Cooldown (ms)</string>
     <string name="duplicate_window">Duplicate Protection</string>
     <string name="private_mode">Private Mode (do not save scans)</string>
-    <string name="history_lock">Lock History (authentication-ready)</string>
+    <string name="history_lock">Lock History (device authentication)</string>
+    <string name="history_locked_title">History locked</string>
+    <string name="history_locked_message">Authenticate to view your scan history.</string>
+    <string name="history_unlock">Unlock</string>
+    <string name="history_lock_unavailable">Device authentication is not available. Check your screen lock in system settings.</string>
+    <string name="history_lock_no_device_lock">No screen lock is set up on this device. Set up a PIN, pattern, password, or biometric lock in system settings to use the history lock.</string>
     <string name="auto_delete_history">Auto-delete History</string>
     <string name="language">Language</string>
     <string name="english">English</string>

@@ -134,6 +134,10 @@
     <string name="large">Groß</string>
     <string name="save_gallery">In Galerie speichern</string>
     <string name="qr_saved">In Galerie gespeichert</string>
+    <string name="qr_save_failed">Der QR-Code konnte nicht in der Galerie gespeichert werden. Bitte versuche es erneut.</string>
+    <string name="qr_save_permission_required">Zum Speichern des QR-Codes auf Android 8 und 9 ist die Speicherberechtigung erforderlich.</string>
+    <string name="qr_share_chooser_title">QR-Code teilen</string>
+    <string name="qr_share_failed">Der QR-Code konnte nicht geteilt werden. Bitte versuche es erneut.</string>
     <string name="torch_error_front_camera">Die Innenkamera unterstützt keine Taschenlampe.</string>
 
     <string name="dark_mode">Design</string>
@@ -146,7 +150,12 @@
     <string name="scan_cooldown">Scan-Verzögerung (ms)</string>
     <string name="duplicate_window">Duplikatschutz</string>
     <string name="private_mode">Privater Modus (Scans nicht speichern)</string>
-    <string name="history_lock">Verlauf sperren (für Authentifizierung vorbereitet)</string>
+    <string name="history_lock">Verlauf sperren (Geräteauthentifizierung)</string>
+    <string name="history_locked_title">Verlauf gesperrt</string>
+    <string name="history_locked_message">Authentifiziere dich, um deinen Scan-Verlauf zu sehen.</string>
+    <string name="history_unlock">Entsperren</string>
+    <string name="history_lock_unavailable">Die Geräteauthentifizierung ist nicht verfügbar. Prüfe deine Bildschirmsperre in den Systemeinstellungen.</string>
+    <string name="history_lock_no_device_lock">Auf diesem Gerät ist keine Bildschirmsperre eingerichtet. Richte eine PIN, ein Muster, ein Passwort oder eine biometrische Sperre in den Systemeinstellungen ein, um die Verlaufssperre zu nutzen.</string>
     <string name="auto_delete_history">Verlauf automatisch löschen</string>
     <string name="language">Sprache</string>
     <string name="english">Englisch</string>

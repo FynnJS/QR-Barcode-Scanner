@@ -21,6 +21,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.gamingfynn.qrbarcodescanner.BuildConfig
 import com.gamingfynn.qrbarcodescanner.MainViewModel
 import com.gamingfynn.qrbarcodescanner.R
+import kotlin.math.roundToLong
 import kotlinx.coroutines.flow.collect
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -34,6 +35,12 @@ fun SettingsScreen(
     val languageCode = uiState.appLanguage
     val context = androidx.compose.ui.platform.LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
+    var cooldownSliderValue by remember(uiState.scanCooldown) {
+        mutableFloatStateOf(uiState.scanCooldown.toFloat())
+    }
+    var duplicateSliderValue by remember(uiState.duplicateWindow) {
+        mutableFloatStateOf(uiState.duplicateWindow.toFloat())
+    }
 
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
@@ -240,13 +247,16 @@ fun SettingsScreen(
                         Icon(Icons.Default.Timer, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                         Spacer(Modifier.width(12.dp))
                         Text(
-                            text = "${stringResource(R.string.scan_cooldown)}: ${uiState.scanCooldown}ms",
+                            text = "${stringResource(R.string.scan_cooldown)}: ${cooldownSliderValue.roundToLong()}ms",
                             style = MaterialTheme.typography.bodyLarge
                         )
                     }
                     Slider(
-                        value = uiState.scanCooldown.toFloat(),
-                        onValueChange = { viewModel.setScanCooldown(it.toLong()) },
+                        value = cooldownSliderValue,
+                        onValueChange = { cooldownSliderValue = it },
+                        onValueChangeFinished = {
+                            viewModel.setScanCooldown(cooldownSliderValue.roundToLong())
+                        },
                         valueRange = 100f..1000f,
                         steps = 8,
                         modifier = Modifier.padding(top = 8.dp)
@@ -258,13 +268,16 @@ fun SettingsScreen(
                         Icon(Icons.Default.ControlPointDuplicate, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                         Spacer(Modifier.width(12.dp))
                         Text(
-                            text = "${stringResource(R.string.duplicate_window)}: ${uiState.duplicateWindow}ms",
+                            text = "${stringResource(R.string.duplicate_window)}: ${duplicateSliderValue.roundToLong()}ms",
                             style = MaterialTheme.typography.bodyLarge
                         )
                     }
                     Slider(
-                        value = uiState.duplicateWindow.toFloat(),
-                        onValueChange = { viewModel.setDuplicateWindow(it.toLong()) },
+                        value = duplicateSliderValue,
+                        onValueChange = { duplicateSliderValue = it },
+                        onValueChangeFinished = {
+                            viewModel.setDuplicateWindow(duplicateSliderValue.roundToLong())
+                        },
                         valueRange = 0f..10000f,
                         steps = 9,
                         modifier = Modifier.padding(top = 8.dp)

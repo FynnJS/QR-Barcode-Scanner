@@ -75,6 +75,12 @@ class MainActivity : AppCompatActivity() {
             val darkMode by settingsDataStore.darkModeFlow.collectAsState(initial = "system")
             val dynamicColor by settingsDataStore.dynamicColorFlow.collectAsState(initial = true)
             val languageCode by settingsDataStore.appLanguageFlow.collectAsState(initial = "en")
+            val historyLockEnabled by produceState<Boolean?>(
+                initialValue = null,
+                key1 = settingsDataStore
+            ) {
+                settingsDataStore.historyLockFlow.collect { value = it }
+            }
 
             val darkTheme = when (darkMode) {
                 "light" -> false
@@ -86,7 +92,7 @@ class MainActivity : AppCompatActivity() {
                 darkTheme = darkTheme,
                 dynamicColor = dynamicColor
             ) {
-                MainScreen(viewModel, languageCode)
+                MainScreen(viewModel, languageCode, historyLockEnabled)
             }
         }
     }
@@ -100,7 +106,7 @@ sealed class Screen(val route: String, val resourceId: Int, val icon: ImageVecto
 }
 
 @Composable
-fun MainScreen(viewModel: MainViewModel, languageCode: String) {
+fun MainScreen(viewModel: MainViewModel, languageCode: String, historyLockEnabled: Boolean? = null) {
     val navController = rememberNavController()
     val uiState by viewModel.uiState.collectAsState()
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -229,7 +235,9 @@ fun MainScreen(viewModel: MainViewModel, languageCode: String) {
                     composable(Screen.Scanner.route) {
                         ScannerScreen(mainViewModel = viewModel)
                     }
-                    composable(Screen.History.route) { HistoryScreen() }
+                    composable(Screen.History.route) {
+                        HistoryScreen(historyLockEnabled = historyLockEnabled)
+                    }
                     composable(Screen.Generator.route) { GeneratorScreen() }
                     composable(Screen.Settings.route) {
                         SettingsScreen(mainViewModel = viewModel)

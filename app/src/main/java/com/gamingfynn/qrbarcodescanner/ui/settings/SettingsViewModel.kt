@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.gamingfynn.qrbarcodescanner.R
 import com.gamingfynn.qrbarcodescanner.data.datastore.SettingsDataStore
 import com.gamingfynn.qrbarcodescanner.data.repository.ScanHistoryRepository
+import com.gamingfynn.qrbarcodescanner.util.AutoDeleteUseCase
 import com.gamingfynn.qrbarcodescanner.util.BackupExportResult
 import com.gamingfynn.qrbarcodescanner.util.BackupGateway
 import com.gamingfynn.qrbarcodescanner.util.BackupReadResult
@@ -33,7 +34,7 @@ data class SettingsUiState(
     val scanCooldown: Long = 200L,
     val appLanguage: String = "en",
     val privateMode: Boolean = false,
-    val duplicateWindow: Long = 2500L,
+    val duplicateWindow: Long = 2000L,
     val autoDeleteDays: Int = 0,
     val historyLock: Boolean = false
 )
@@ -62,7 +63,8 @@ private data class PrivacySettings(
 class SettingsViewModel @Inject constructor(
     private val settingsDataStore: SettingsDataStore,
     private val repository: ScanHistoryRepository,
-    private val backupGateway: BackupGateway
+    private val backupGateway: BackupGateway,
+    private val autoDeleteUseCase: AutoDeleteUseCase
 ) : ViewModel() {
 
     private val _events = Channel<SettingsEvent>(Channel.BUFFERED)
@@ -110,17 +112,6 @@ class SettingsViewModel @Inject constructor(
         initialValue = SettingsUiState()
     )
 
-    init {
-        viewModelScope.launch {
-            settingsDataStore.autoDeleteDaysFlow.collect { days ->
-                if (days > 0) {
-                    val cutoff = System.currentTimeMillis() - days * 24L * 60L * 60L * 1000L
-                    repository.deleteOlderThan(cutoff)
-                }
-            }
-        }
-    }
-
     fun setDarkMode(mode: String) {
         viewModelScope.launch {
             settingsDataStore.setDarkMode(mode)
@@ -166,6 +157,7 @@ class SettingsViewModel @Inject constructor(
     fun setAutoDeleteDays(days: Int) {
         viewModelScope.launch {
             settingsDataStore.setAutoDeleteDays(days)
+            autoDeleteUseCase.runForDays(days)
         }
     }
 

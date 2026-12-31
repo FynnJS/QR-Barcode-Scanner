@@ -1,5 +1,11 @@
 package com.gamingfynn.qrbarcodescanner.ui.generator
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -21,8 +27,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.gamingfynn.qrbarcodescanner.R
+import com.gamingfynn.qrbarcodescanner.util.QrImageExportResult
 import com.gamingfynn.qrbarcodescanner.util.QrImageExporter
 import com.gamingfynn.qrbarcodescanner.util.TextHelper
 import kotlinx.coroutines.launch
@@ -43,6 +51,35 @@ fun GeneratorScreen(
     val coroutineScope = rememberCoroutineScope()
     var wifiEncryptionExpanded by remember { mutableStateOf(false) }
     var barcodeFormatExpanded by remember { mutableStateOf(false) }
+    var pendingSaveBitmap by remember { mutableStateOf<Bitmap?>(null) }
+    val saveQrToGallery: (Bitmap) -> Unit = { bitmap ->
+        coroutineScope.launch {
+            val result = QrImageExporter.saveToGallery(context, bitmap)
+            val message = when (result) {
+                QrImageExportResult.Success -> context.getString(R.string.qr_saved)
+                is QrImageExportResult.Error -> context.getString(result.messageRes)
+            }
+            snackbarHostState.currentSnackbarData?.dismiss()
+            snackbarHostState.showSnackbar(message)
+        }
+    }
+    val storagePermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+        onResult = { granted ->
+            val bitmap = pendingSaveBitmap
+            pendingSaveBitmap = null
+            if (bitmap != null) {
+                if (granted) {
+                    saveQrToGallery(bitmap)
+                } else {
+                    coroutineScope.launch {
+                        snackbarHostState.currentSnackbarData?.dismiss()
+                        snackbarHostState.showSnackbar(context.getString(R.string.qr_save_permission_required))
+                    }
+                }
+            }
+        }
+    )
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -473,11 +510,16 @@ fun GeneratorScreen(
                         ) {
                             Button(
                                 onClick = {
-                                    val saved = QrImageExporter.saveToGallery(context, bitmap)
-                                    coroutineScope.launch {
-                                        snackbarHostState.showSnackbar(
-                                            if (saved) context.getString(R.string.qr_saved) else context.getString(R.string.backup_error)
-                                        )
+                                    val needsPermission = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q &&
+                                        ContextCompat.checkSelfPermission(
+                                            context,
+                                            Manifest.permission.WRITE_EXTERNAL_STORAGE
+                                        ) != PackageManager.PERMISSION_GRANTED
+                                    if (needsPermission) {
+                                        pendingSaveBitmap = bitmap
+                                        storagePermissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                                    } else {
+                                        saveQrToGallery(bitmap)
                                     }
                                 },
                                 modifier = Modifier.fillMaxWidth(),
@@ -488,7 +530,15 @@ fun GeneratorScreen(
                                 Text(stringResource(R.string.save_gallery))
                             }
                             OutlinedButton(
-                                onClick = { QrImageExporter.share(context, bitmap) },
+                                onClick = {
+                                    coroutineScope.launch {
+                                        val result = QrImageExporter.share(context, bitmap)
+                                        if (result is QrImageExportResult.Error) {
+                                            snackbarHostState.currentSnackbarData?.dismiss()
+                                            snackbarHostState.showSnackbar(context.getString(result.messageRes))
+                                        }
+                                    }
+                                },
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = MaterialTheme.shapes.medium
                             ) {

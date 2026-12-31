@@ -52,7 +52,7 @@ private data class ScanSettings(
     val hapticFeedback: Boolean = true,
     val soundFeedback: Boolean = true,
     val scanCooldown: Long = 200L,
-    val duplicateWindow: Long = 2_500L
+    val duplicateWindow: Long = 2_000L
 )
 
 @HiltViewModel

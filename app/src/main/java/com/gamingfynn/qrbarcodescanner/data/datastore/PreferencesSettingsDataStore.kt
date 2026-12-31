@@ -43,7 +43,7 @@ class PreferencesSettingsDataStore @Inject constructor(
     override val appLanguageFlow: Flow<String> = context.dataStore.data.map { it[APP_LANGUAGE] ?: "en" }
     override val batchModeFlow: Flow<Boolean> = context.dataStore.data.map { it[BATCH_MODE] ?: false }
     override val privateModeFlow: Flow<Boolean> = context.dataStore.data.map { it[PRIVATE_MODE] ?: false }
-    override val duplicateWindowFlow: Flow<Long> = context.dataStore.data.map { it[DUPLICATE_WINDOW] ?: 2_500L }
+    override val duplicateWindowFlow: Flow<Long> = context.dataStore.data.map { it[DUPLICATE_WINDOW] ?: 2_000L }
     override val autoDeleteDaysFlow: Flow<Int> = context.dataStore.data.map { it[AUTO_DELETE_DAYS] ?: 0 }
     override val historyLockFlow: Flow<Boolean> = context.dataStore.data.map { it[HISTORY_LOCK] ?: false }
 

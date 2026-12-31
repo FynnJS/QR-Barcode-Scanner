@@ -1,7 +1,7 @@
 # QR & Barcode Scanner – Plan für die restlichen Steps
 
 Stand: 2026-12-31
-Basis: `main` auf `1.2.1` (`versionCode 13`) plus Step 1 bis Step 6
+Basis: `main` auf `1.2.1` (`versionCode 13`) plus Step 1 bis Step 7
 
 ## Bereits erledigt
 
@@ -90,17 +90,17 @@ Bereits in 1.2.1 behoben und nicht erneut einplanen: Absturz bei Intent-Aktionen
 
 ## Step 7 – Einstellungen und Speichern
 
-**Entscheidung:** History-Lock wird implementiert.
+**Erledigt (2026-12-31):**
 
-**Offen:**
+**Entscheidung:** History-Lock wird per `KeyguardManager.createConfirmDeviceCredentialIntent` (System-Geräte-Credential, keine neue Bibliothek) umgesetzt.
 
-- [ ] **Auto-Delete beim App-Start:** Cleanup aus `SettingsViewModel.init` in einen Start-Up-Pfad (Application/Startup-Use-Case) verschieben, damit es auch ohne Öffnen der Einstellungen läuft. Test mit Fake-Repository.
-- [ ] **History-Lock:** Sperre beim Öffnen des Verlaufs implementieren. Vorschlag: System-Bestätigung per `KeyguardManager.createConfirmDeviceCredentialIntent` (API 26+, keine neue Bibliothek) oder `BiometricPrompt` mit Geräte-Credential-Fallback. Verlauf erst nach erfolgreicher Authentifizierung anzeigen, beim Verlassen/Hintergrund wieder sperren; Hinweis, wenn kein Gerätesperrbildschirm eingerichtet ist. String `history_lock` von „(für Authentifizierung vorbereitet)“ auf echte Sperre umformulieren. Lock-Zustand testbar kapseln.
-- [ ] **Slider:** Lokalen State im Composable halten und erst in `onValueChangeFinished` speichern. Duplikat-Fenster auf 1000-ms-Raster und Default angleichen (z. B. Default 2000 ms statt 2500 ms; Defaults in DataStore, Settings-UI-State und ScannerViewModel zusammen ändern).
-- [ ] **Galerie-Speichern API 26–28:** `WRITE_EXTERNAL_STORAGE` zur Laufzeit anfragen (bis SDK 28), bei Ablehnung lokalisierte Meldung. Auf API 29+ weiter ohne Permission. In `GeneratorScreen` Permission-Launcher einbauen, Speichern nicht auf dem Main-Thread ausführen und Erfolg/Fehler aus dem Exporter-Ergebnis anzeigen (nicht `backup_error`).
-- [ ] **`QrImageExporter`:** Rückgabewert von `compress()` prüfen; bei Fehler Pending-Eintrag (`IS_PENDING`) löschen und `false`/Fehler zurückgeben. Fehlermeldung statt `backup_error`/falschem `qr_saved`; `share()` mit `runCatching`, lokalisiertem Chooser-Titel und Fehlerfeedback; Datei-IO auf `Dispatchers.IO`.
+- [x] **Auto-Delete beim App-Start:** Cleanup aus `SettingsViewModel.init` in `AutoDeleteUseCase` und den Start-Pfad in `ScannerApp` verschoben; `setAutoDeleteDays` löst es zusätzlich sofort aus. Test mit Fake-Repository in `AutoDeleteUseCaseTest`.
+- [x] **History-Lock:** Sperre beim Öffnen des Verlaufs über `HistoryLockGate` und System-Bestätigung umgesetzt. Der Verlauf wird erst nach erfolgreicher Authentifizierung angezeigt, beim Verlassen bzw. im Hintergrund (`ON_STOP`) wieder gesperrt, und bei fehlender Bildschirmsperre erscheint ein Hinweis mit Einstellungs-Button. `history_lock`-Text ist angepasst.
+- [x] **Slider:** Beide Slider halten lokalen State und speichern erst in `onValueChangeFinished`. Duplikat-Fenster nutzt ein 1000-ms-Raster und Default 2000 ms in DataStore, UI-State und ScannerViewModel.
+- [x] **Galerie-Speichern API 26–28:** `WRITE_EXTERNAL_STORAGE` wird bis SDK 28 zur Laufzeit angefragt; Ablehnung zeigt eine lokalisierte Meldung. Auf API 29+ bleibt es ohne Permission. `GeneratorScreen` nutzt Permission-Launcher, führt das Speichern auf `Dispatchers.IO` aus und zeigt Erfolg/Fehler aus dem Exporter-Ergebnis.
+- [x] **`QrImageExporter`:** `compress()`-Ergebnis wird geprüft; bei Fehlern wird der Pending-Eintrag gelöscht und ein typisiertes Fehlerergebnis zurückgegeben. `share()` nutzt `runCatching`, lokalisierten Chooser-Titel und Fehlerfeedback; Datei-IO läuft auf `Dispatchers.IO`.
 
-**Tests:** ViewModel-/Use-Case-Test für Auto-Delete beim Start mit Fake-Repository; Unit-Tests für Lock-Zustand; manuell: Auto-Delete nach Neustart ohne Settings öffnen, History-Lock, Slider, Galerie-Speichern auf API 26–28 (Emulator, falls verfügbar).
+**Tests:** `AutoDeleteUseCaseTest` für Auto-Delete beim Start mit Fake-Repository; `HistoryLockGateTest` für den Lock-Zustand. Manuell offen: Auto-Delete nach Neustart ohne Settings öffnen, History-Lock, Slider, Galerie-Speichern auf API 26–28 (Emulator, falls verfügbar).
 
 **Commit-Vorschlag:** `Fix auto-delete startup, gallery save permissions and settings behavior`
 
@@ -134,5 +134,5 @@ Bereits in 1.2.1 behoben und nicht erneut einplanen: Absturz bei Intent-Aktionen
 ## Offene Produktentscheidungen
 
 - **WLAN verbinden:** In Step 6 entschieden und umgesetzt: API-29+-Systemdialog (`WifiNetworkSuggestion`/`ACTION_WIFI_ADD_NETWORKS`), für Android 8/9 nur Kopieren mit Hinweis.
-- **History-Lock:** Umsetzung mit System-Geräte-Credential (ohne neue Bibliothek) oder `BiometricPrompt` (mit neuer Abhängigkeit) in Step 7 festlegen.
+- **History-Lock:** In Step 7 entschieden und umgesetzt: `KeyguardManager.createConfirmDeviceCredentialIntent` (System-Geräte-Credential, keine neue Bibliothek).
 - **Release-Version:** `1.2.2` oder `1.3.0` in Step 9 festlegen.

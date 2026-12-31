@@ -5,9 +5,11 @@ import com.gamingfynn.qrbarcodescanner.R
 import com.gamingfynn.qrbarcodescanner.data.datastore.SettingsDataStore
 import com.gamingfynn.qrbarcodescanner.data.db.ScanDao
 import com.gamingfynn.qrbarcodescanner.data.db.ScanEntity
+import com.gamingfynn.qrbarcodescanner.data.repository.ScanHistoryCleaner
 import com.gamingfynn.qrbarcodescanner.data.repository.ScanHistoryRepository
 import com.gamingfynn.qrbarcodescanner.domain.model.ScanCategory
 import com.gamingfynn.qrbarcodescanner.domain.model.ScanResult
+import com.gamingfynn.qrbarcodescanner.util.AutoDeleteUseCase
 import com.gamingfynn.qrbarcodescanner.util.BackupExportResult
 import com.gamingfynn.qrbarcodescanner.util.BackupGateway
 import com.gamingfynn.qrbarcodescanner.util.BackupReadResult
@@ -55,7 +57,13 @@ class SettingsViewModelTest {
         )
         val repository = ScanHistoryRepository(dao)
         val gateway = FakeBackupGateway(exportResult = BackupExportResult.Success(2))
-        val viewModel = SettingsViewModel(FakeSettingsDataStore(), repository, gateway)
+        val dataStore = FakeSettingsDataStore()
+        val viewModel = SettingsViewModel(
+            dataStore,
+            repository,
+            gateway,
+            AutoDeleteUseCase(dataStore, FakeScanHistoryCleaner())
+        )
 
         val events = mutableListOf<SettingsEvent>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
@@ -78,7 +86,13 @@ class SettingsViewModelTest {
     fun emptyExportSendsLocalizedEmptyMessage() = runTest(dispatcher) {
         val repository = ScanHistoryRepository(FakeScanDao(emptyList()))
         val gateway = FakeBackupGateway(exportResult = BackupExportResult.Empty)
-        val viewModel = SettingsViewModel(FakeSettingsDataStore(), repository, gateway)
+        val dataStore = FakeSettingsDataStore()
+        val viewModel = SettingsViewModel(
+            dataStore,
+            repository,
+            gateway,
+            AutoDeleteUseCase(dataStore, FakeScanHistoryCleaner())
+        )
 
         val events = mutableListOf<SettingsEvent>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
@@ -108,6 +122,10 @@ class SettingsViewModelTest {
         category = category.name
     )
 
+    private class FakeScanHistoryCleaner : ScanHistoryCleaner {
+        override suspend fun deleteOlderThan(cutoff: Long) = Unit
+    }
+
     private class FakeBackupGateway(
         private val exportResult: BackupExportResult = BackupExportResult.Success(0),
         private val readResult: BackupReadResult = BackupReadResult.Empty
@@ -131,7 +149,7 @@ class SettingsViewModelTest {
         override val appLanguageFlow = MutableStateFlow("en")
         override val batchModeFlow = MutableStateFlow(false)
         override val privateModeFlow = MutableStateFlow(false)
-        override val duplicateWindowFlow = MutableStateFlow(2_500L)
+        override val duplicateWindowFlow = MutableStateFlow(2_000L)
         override val autoDeleteDaysFlow = MutableStateFlow(0)
         override val historyLockFlow = MutableStateFlow(false)
 

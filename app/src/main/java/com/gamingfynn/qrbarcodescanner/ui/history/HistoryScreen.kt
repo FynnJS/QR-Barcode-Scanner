@@ -1,5 +1,13 @@
 package com.gamingfynn.qrbarcodescanner.ui.history
 
+import android.app.Activity
+import android.app.KeyguardManager
+import android.content.Context
+import android.content.Intent
+import android.provider.Settings
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
@@ -13,17 +21,22 @@ import androidx.compose.material.icons.automirrored.filled.*
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import com.gamingfynn.qrbarcodescanner.R
 import com.gamingfynn.qrbarcodescanner.domain.model.ScanCategory
 import com.gamingfynn.qrbarcodescanner.domain.model.ScanResult
@@ -33,11 +46,177 @@ import java.text.SimpleDateFormat
 import java.util.*
 import kotlinx.coroutines.launch
 
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Suppress("DEPRECATION")
 @Composable
 fun HistoryScreen(
-    viewModel: HistoryViewModel = hiltViewModel()
+    viewModel: HistoryViewModel = hiltViewModel(),
+    historyLockEnabled: Boolean? = null
 ) {
+    if (historyLockEnabled == null) {
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = MaterialTheme.colorScheme.background
+        ) {}
+        return
+    }
+    val lockEnabled = historyLockEnabled
+    val context = LocalContext.current
+    val lockGate = remember { HistoryLockGate() }
+    val unlocked by lockGate.unlocked.collectAsState()
+    val keyguardManager = remember(context) {
+        context.getSystemService(KeyguardManager::class.java)
+    }
+    var deviceSecure by remember { mutableStateOf(keyguardManager?.isDeviceSecure == true) }
+    var authUnavailable by remember { mutableStateOf(false) }
+    var hasPrompted by rememberSaveable { mutableStateOf(false) }
+
+    val authLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            authUnavailable = false
+            lockGate.unlock()
+        }
+    }
+
+    val launchAuthentication: () -> Unit = {
+        val manager = keyguardManager
+        if (manager == null || !manager.isDeviceSecure) {
+            deviceSecure = false
+            authUnavailable = true
+        } else {
+            val intent = manager.createConfirmDeviceCredentialIntent(
+                context.getString(R.string.history_locked_title),
+                context.getString(R.string.history_locked_message)
+            )
+            if (intent == null) {
+                authUnavailable = true
+            } else {
+                runCatching { authLauncher.launch(intent) }
+                    .onFailure { authUnavailable = true }
+            }
+        }
+    }
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, lockGate) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_STOP -> lockGate.lock()
+                Lifecycle.Event.ON_RESUME -> {
+                    val secure = keyguardManager?.isDeviceSecure == true
+                    deviceSecure = secure
+                    if (secure) authUnavailable = false
+                }
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    LaunchedEffect(lockEnabled) {
+        if (lockEnabled) {
+            lockGate.lock()
+        } else {
+            hasPrompted = false
+        }
+    }
+
+    val isLocked = lockGate.isLocked(lockEnabled)
+    LaunchedEffect(isLocked, deviceSecure) {
+        if (isLocked && !hasPrompted) {
+            hasPrompted = true
+            launchAuthentication()
+        }
+    }
+
+    if (isLocked) {
+        val actionUnavailableLabel = stringResource(R.string.action_unavailable)
+        LockedHistoryScreen(
+            deviceSecure = deviceSecure,
+            authUnavailable = authUnavailable,
+            onUnlock = {
+                authUnavailable = false
+                launchAuthentication()
+            },
+            onOpenSecuritySettings = {
+                runCatching { context.startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS)) }
+                    .onFailure {
+                        Toast.makeText(context, actionUnavailableLabel, Toast.LENGTH_SHORT).show()
+                    }
+            }
+        )
+    } else {
+        HistoryContent(viewModel)
+    }
+}
+
+@Composable
+private fun LockedHistoryScreen(
+    deviceSecure: Boolean,
+    authUnavailable: Boolean,
+    onUnlock: () -> Unit,
+    onOpenSecuritySettings: () -> Unit
+) {
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.background
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .padding(24.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Lock,
+                    contentDescription = null,
+                    modifier = Modifier.size(64.dp),
+                    tint = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    text = stringResource(R.string.history_locked_title),
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center
+                )
+                Text(
+                    text = stringResource(
+                        when {
+                            !deviceSecure -> R.string.history_lock_no_device_lock
+                            authUnavailable -> R.string.history_lock_unavailable
+                            else -> R.string.history_locked_message
+                        }
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (deviceSecure) {
+                    Button(onClick = onUnlock) {
+                        Icon(Icons.Default.LockOpen, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.history_unlock))
+                    }
+                } else {
+                    Button(onClick = onOpenSecuritySettings) {
+                        Text(stringResource(R.string.open_settings))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun HistoryContent(viewModel: HistoryViewModel) {
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
