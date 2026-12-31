@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.gamingfynn.qrbarcodescanner.util.LocaleHelper
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -40,7 +41,7 @@ class PreferencesSettingsDataStore @Inject constructor(
     override val hapticFeedbackFlow: Flow<Boolean> = context.dataStore.data.map { it[HAPTIC_FEEDBACK] ?: true }
     override val soundFeedbackFlow: Flow<Boolean> = context.dataStore.data.map { it[SOUND_FEEDBACK] ?: true }
     override val scanCooldownFlow: Flow<Long> = context.dataStore.data.map { it[SCAN_COOLDOWN] ?: 200L }
-    override val appLanguageFlow: Flow<String> = context.dataStore.data.map { it[APP_LANGUAGE] ?: "en" }
+    override val appLanguageFlow: Flow<String> = context.dataStore.data.map { it[APP_LANGUAGE] ?: LocaleHelper.SYSTEM_LANGUAGE }
     override val batchModeFlow: Flow<Boolean> = context.dataStore.data.map { it[BATCH_MODE] ?: false }
     override val privateModeFlow: Flow<Boolean> = context.dataStore.data.map { it[PRIVATE_MODE] ?: false }
     override val duplicateWindowFlow: Flow<Long> = context.dataStore.data.map { it[DUPLICATE_WINDOW] ?: 2_000L }

@@ -1,7 +1,7 @@
 # QR & Barcode Scanner – Plan für die restlichen Steps
 
 Stand: 2026-12-31
-Basis: `main` auf `1.2.1` (`versionCode 13`) plus Step 1 bis Step 7
+Basis: `main` auf `1.2.1` (`versionCode 13`) plus Step 1 bis Step 8
 
 ## Bereits erledigt
 
@@ -106,16 +106,16 @@ Bereits in 1.2.1 behoben und nicht erneut einplanen: Absturz bei Intent-Aktionen
 
 ## Step 8 – Lokalisierung und Layout
 
-**Offen:**
+**Erledigt (2026-12-31):**
 
-- [ ] **Hart codierte Texte:** History (`Alle`, `Heute`, `7 Tage`, `30 Tage`, `Neueste`, `Älteste`, `Typ`, `Gedächtnisstütze...`), Settings (`Erscheinungsbild`, `Datenschutz & Verlauf`, `Daten & Backup`, `Feedback & Scanner`, `Nie`, `Tage`), `QrImageExporter`-Chooser-Titel und weitere sichtbare Texte/Content-Descriptions in `values/strings.xml` und `values-de/strings.xml` verschieben.
-- [ ] **App-Name angleichen:** `QR Scanner` vs. `QR & Barcode Scanner` in beiden Sprachen prüfen.
-- [ ] **Sprache:** Standard `"en"` fest eingestellt; auf Systemsprache umstellen oder Option „System“ ergänzen. Locale-Anwendung (DataStore vs. `Locale.getDefault()` vs. `AppCompatDelegate`) konsistent machen und toten Code entfernen.
-- [ ] **Ungenutzte Strings:** Nach Steps 3–7 nicht mehr genutzte Strings entfernen (z. B. `undo`, `scan_deleted`, alte WLAN-Strings) oder Features fertig verdrahten.
-- [ ] **Kontrast:** Batch-Chip im hellen Theme (weißer Text auf hellem Cyan) korrigieren; Theme-abhängige Textfarbe nutzen.
-- [ ] **Layout:** Generator-Segmentleiste/FlowRow, Settings-Chips und schmale Displays auf Umbruch und Erreichbarkeit prüfen; Edge-to-Edge/Insets kontrollieren.
+- [x] **Hart codierte Texte:** History-Filter/Sortierung/Notiz-Platzhalter, Settings-Abschnitte/Auto-Delete-Labels und alle Generator-Platzhalter als Ressourcen in beiden Sprachen gepflegt. `QrImageExporter`-Chooser-Titel war bereits als Ressource vorhanden. Content-Descriptions geprüft; die Notiz-Aktion beschreibt jetzt Hinzufügen oder Bearbeiten.
+- [x] **App-Name angleichen:** Beide Sprachdateien nutzen jetzt `QR & Barcode Scanner`.
+- [x] **Sprache:** Standard ist `system`; in Settings gibt es die Option „Systemsprache“. `LocaleHelper` setzt dafür eine leere `LocaleListCompat` und lässt die App der Systemsprache folgen. Update-Notizen nutzen die effektive Sprache aus `LocalConfiguration`; die unnötige `languageCode`-Weitergabe an `MainScreen` und der ungenutzte `dark_mode`-String sind entfernt.
+- [x] **Ungenutzte Strings:** Alte Generator-Styling-/Größen-Strings, generische Backup-Fehler, ungenutzte WLAN-Verschlüsselungs-Strings, `error_field_required` und `dark_mode` entfernt. `undo`/`scan_deleted` sind durch die Undo-Snackbar genutzt, `add_note` durch die Notiz-Aktion.
+- [x] **Kontrast:** Batch-Chip nutzt im ausgewählten Zustand `primary`/`onPrimary` statt festem Weiß; das ausgewählte Navigationslabel nutzt im hellen Theme `primary`. `MainScreen` erhält das aufgelöste `darkTheme`, statt die Systemeinstellung erneut abzufragen.
+- [x] **Layout:** Generator-Segmentleiste ohne Icons, QR-Vorschau und Platzhalter auf verfügbare Breite begrenzt mit 1:1-Seitenverhältnis; Auto-Delete- und Sprach-Chips als `FlowRow`; Erscheinungsbild-Karten zusammengeführt. Screens nutzen nur Top-/Horizontal-Insets, da die Bottom-Bar den unteren Inset bereits abdeckt.
 
-**Tests:** Manuell beide Sprachen auf allen Screens, kleines Display, hell/dunkel; `assembleDebug`.
+**Tests:** `./gradlew.bat testDebugUnitTest assembleDebug` erfolgreich. Manuell offen: beide Sprachen auf allen Screens, kleines Display, hell/dunkel.
 
 **Commit-Vorschlag:** `Localize UI and fix responsive layout issues`
 

@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">QR Scanner</string>
+    <string name="app_name">QR &amp; Barcode Scanner</string>
     <string name="scanner">Scanner</string>
     <string name="all">All</string>
     <string name="favorites">Favorites</string>
@@ -57,6 +57,12 @@
     <string name="delete">Delete</string>
     <string name="undo">Undo</string>
     <string name="scan_deleted">Scan deleted</string>
+    <string name="date_filter_all">All</string>
+    <string name="date_filter_today">Today</string>
+    <string name="date_filter_week">7 days</string>
+    <string name="date_filter_month">30 days</string>
+    <string name="sort_newest">Newest</string>
+    <string name="sort_oldest">Oldest</string>
 
     <string name="enter_text">Enter text</string>
     <string name="enter_url">Enter URL</string>
@@ -88,12 +94,9 @@
     <string name="barcode_format">Format</string>
     <string name="error_invalid_barcode">Invalid data for selected format</string>
     <string name="error_content_too_long">The content is too long to generate this code. Shorten the input and try again.</string>
-    <string name="wifi_encryption_wpa">WPA</string>
-    <string name="wifi_encryption_wpa2">WPA2</string>
     <string name="wifi_encryption_wpa_wpa2">WPA/WPA2</string>
     <string name="wifi_encryption_wep">WEP</string>
     <string name="wifi_encryption_none">None</string>
-    <string name="qr_contrast_warning">The selected colors may be difficult to scan. Use darker foreground and lighter background colors.</string>
     <string name="generated_qr_code">Generated QR code</string>
     <string name="ready_to_generate">Ready to generate</string>
     <string name="category">Category</string>
@@ -102,25 +105,35 @@
     <string name="recipient">Recipient</string>
     <string name="subject">Subject</string>
     <string name="body">Body</string>
-    <string name="qr_styling">QR Styling</string>
-    <string name="dot_style">Dot Style</string>
-    <string name="error_correction">Error Correction</string>
     <string name="statistics">Statistics</string>
     <string name="scan_details">Scan Details</string>
     <string name="add_note">Add Note</string>
     <string name="edit_note">Edit Note</string>
+    <string name="note_placeholder">Add a note...</string>
     <string name="no_scans">No scans yet</string>
     <string name="total_scans">Total Scans</string>
     <string name="scans_by_category">Scans by Category</string>
     <string name="items_selected">selected</string>
     <string name="no_qr_found">No QR code found in image</string>
     <string name="gallery">Gallery</string>
-    <string name="qr_color">QR Code Color</string>
-    <string name="bg_color">Background Color</string>
+
+    <string name="placeholder_text">Hello World</string>
+    <string name="placeholder_url">example.com</string>
+    <string name="placeholder_wifi_ssid">MyHomeWiFi</string>
+    <string name="placeholder_wifi_password">p4ssw0rd</string>
+    <string name="placeholder_first_name">John</string>
+    <string name="placeholder_last_name">Doe</string>
+    <string name="placeholder_phone">+49 123 456789</string>
+    <string name="placeholder_contact_email">max@example.com</string>
+    <string name="placeholder_organization">Company</string>
+    <string name="placeholder_email">name@example.com</string>
+    <string name="placeholder_email_subject">Hello!</string>
+    <string name="placeholder_email_body">This is the message body.</string>
+    <string name="placeholder_phone_number">+49 123 456 7890</string>
+    <string name="placeholder_barcode">123456789012</string>
+
     <string name="backup_export">Export Backup</string>
     <string name="backup_import">Import Backup</string>
-    <string name="backup_success">Backup processed successfully</string>
-    <string name="backup_error">Error during backup processing</string>
     <string name="backup_export_success">%1$d scans backed up</string>
     <string name="backup_export_empty">No scans to back up</string>
     <string name="backup_export_failed">Backup export failed. Please try again.</string>
@@ -128,10 +141,6 @@
     <string name="backup_import_empty">The selected backup file is empty</string>
     <string name="backup_import_invalid">The selected file is not a valid backup</string>
     <string name="backup_import_failed">Backup import failed. Please try again.</string>
-    <string name="qr_size">Size</string>
-    <string name="small">Small</string>
-    <string name="medium">Medium</string>
-    <string name="large">Large</string>
     <string name="save_gallery">Save to Gallery</string>
     <string name="qr_saved">QR Code saved to gallery</string>
     <string name="qr_save_failed">QR code could not be saved to the gallery. Please try again.</string>
@@ -140,10 +149,13 @@
     <string name="qr_share_failed">QR code could not be shared. Please try again.</string>
     <string name="torch_error_front_camera">The front camera does not support the flashlight.</string>
 
-    <string name="dark_mode">Dark Mode</string>
     <string name="system_default">System Default</string>
     <string name="light">Light</string>
     <string name="dark">Dark</string>
+    <string name="settings_section_appearance">Appearance</string>
+    <string name="settings_section_privacy">Privacy &amp; History</string>
+    <string name="settings_section_data">Data &amp; Backup</string>
+    <string name="settings_section_scanner">Feedback &amp; Scanner</string>
     <string name="dynamic_color">Dynamic Color (Material You)</string>
     <string name="haptic_feedback">Haptic Feedback</string>
     <string name="sound_feedback">Sound Feedback</string>
@@ -157,7 +169,13 @@
     <string name="history_lock_unavailable">Device authentication is not available. Check your screen lock in system settings.</string>
     <string name="history_lock_no_device_lock">No screen lock is set up on this device. Set up a PIN, pattern, password, or biometric lock in system settings to use the history lock.</string>
     <string name="auto_delete_history">Auto-delete History</string>
+    <string name="auto_delete_never">Never</string>
+    <plurals name="auto_delete_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
     <string name="language">Language</string>
+    <string name="language_system">System language</string>
     <string name="english">English</string>
     <string name="german">German</string>
     <string name="version">Version</string>
@@ -174,7 +192,6 @@
     <string name="error_invalid_url">Invalid URL</string>
     <string name="error_invalid_phone">Invalid phone number</string>
     <string name="error_invalid_email">Invalid email address</string>
-    <string name="error_field_required">This field is required</string>
     <string name="field_help_ean13">Enter 13 digits</string>
     <string name="field_help_ean8">Enter 8 digits</string>
     <string name="field_help_upca">Enter 12 digits</string>

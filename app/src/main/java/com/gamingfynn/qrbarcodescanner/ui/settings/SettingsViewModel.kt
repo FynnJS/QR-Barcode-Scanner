@@ -32,7 +32,7 @@ data class SettingsUiState(
     val hapticFeedback: Boolean = true,
     val soundFeedback: Boolean = true,
     val scanCooldown: Long = 200L,
-    val appLanguage: String = "en",
+    val appLanguage: String = LocaleHelper.SYSTEM_LANGUAGE,
     val privateMode: Boolean = false,
     val duplicateWindow: Long = 2000L,
     val autoDeleteDays: Int = 0,

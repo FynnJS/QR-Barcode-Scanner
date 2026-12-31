@@ -14,6 +14,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -21,10 +23,11 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.gamingfynn.qrbarcodescanner.BuildConfig
 import com.gamingfynn.qrbarcodescanner.MainViewModel
 import com.gamingfynn.qrbarcodescanner.R
+import com.gamingfynn.qrbarcodescanner.util.LocaleHelper
 import kotlin.math.roundToLong
 import kotlinx.coroutines.flow.collect
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel = hiltViewModel(),
@@ -32,7 +35,7 @@ fun SettingsScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val mainUiState by mainViewModel.uiState.collectAsState()
-    val languageCode = uiState.appLanguage
+    val languageCode = LocalConfiguration.current.locales[0].language
     val context = androidx.compose.ui.platform.LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     var cooldownSliderValue by remember(uiState.scanCooldown) {
@@ -66,7 +69,7 @@ fun SettingsScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .windowInsetsPadding(WindowInsets.safeDrawing)
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
                     .padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
@@ -117,7 +120,7 @@ fun SettingsScreen(
                 }
             }
 
-            SettingsSection(title = stringResource(R.string.dark_mode), icon = Icons.Default.BrightnessMedium) {
+            SettingsSection(title = stringResource(R.string.settings_section_appearance), icon = Icons.Default.Palette) {
                 Spacer(Modifier.height(8.dp))
                 CompositionLocalProvider(LocalMinimumInteractiveComponentEnforcement provides false) {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -144,9 +147,7 @@ fun SettingsScreen(
                         }
                     }
                 }
-            }
-
-            SettingsSection(title = "Erscheinungsbild", icon = Icons.Default.Palette) {
+                HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
                 SettingsSwitchItem(
                     label = stringResource(R.string.dynamic_color),
                     icon = Icons.Default.ColorLens,
@@ -155,7 +156,7 @@ fun SettingsScreen(
                 )
             }
 
-            SettingsSection(title = "Datenschutz & Verlauf", icon = Icons.Default.Security) {
+            SettingsSection(title = stringResource(R.string.settings_section_privacy), icon = Icons.Default.Security) {
                 SettingsSwitchItem(
                     label = stringResource(R.string.private_mode),
                     icon = Icons.Default.VisibilityOff,
@@ -174,21 +175,23 @@ fun SettingsScreen(
                     style = MaterialTheme.typography.bodyLarge,
                     modifier = Modifier.padding(vertical = 8.dp)
                 )
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     val options = listOf(0, 7, 30, 90)
-                    options.forEachIndexed { index, days ->
-                        SegmentedButton(
+                    options.forEach { days ->
+                        FilterChip(
                             selected = uiState.autoDeleteDays == days,
                             onClick = { viewModel.setAutoDeleteDays(days) },
-                            shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size)
-                        ) {
-                            Text(autoDeleteLabel(days))
-                        }
+                            label = { Text(autoDeleteLabel(days)) }
+                        )
                     }
                 }
             }
 
-            SettingsSection(title = "Daten & Backup", icon = Icons.Default.Storage) {
+            SettingsSection(title = stringResource(R.string.settings_section_data), icon = Icons.Default.Storage) {
                 Spacer(Modifier.height(8.dp))
                 CompositionLocalProvider(LocalMinimumInteractiveComponentEnforcement provides false) {
                     Column(
@@ -225,7 +228,7 @@ fun SettingsScreen(
                 }
             }
 
-            SettingsSection(title = "Feedback & Scanner", icon = Icons.Default.Tune) {
+            SettingsSection(title = stringResource(R.string.settings_section_scanner), icon = Icons.Default.Tune) {
                 SettingsSwitchItem(
                     label = stringResource(R.string.haptic_feedback),
                     icon = Icons.Default.Vibration,
@@ -286,11 +289,16 @@ fun SettingsScreen(
             }
 
             SettingsSection(title = stringResource(R.string.language), icon = Icons.Default.Language) {
-                Row(
+                FlowRow(
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    val languages = listOf("en" to R.string.english, "de" to R.string.german)
+                    val languages = listOf(
+                        LocaleHelper.SYSTEM_LANGUAGE to R.string.language_system,
+                        "en" to R.string.english,
+                        "de" to R.string.german
+                    )
                     languages.forEach { (code, labelRes) ->
                         FilterChip(
                             selected = uiState.appLanguage == code,
@@ -328,7 +336,7 @@ fun SettingsScreen(
                 hostState = snackbarHostState,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .windowInsetsPadding(WindowInsets.safeDrawing)
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
                     .padding(16.dp)
             )
         }
@@ -368,13 +376,12 @@ fun SettingsSection(
     }
 }
 
+@Composable
 private fun autoDeleteLabel(days: Int): String {
-    return when (days) {
-        0 -> "Nie"
-        7 -> "7 Tage"
-        30 -> "30 Tage"
-        90 -> "90 Tage"
-        else -> "$days Tage"
+    return if (days <= 0) {
+        stringResource(R.string.auto_delete_never)
+    } else {
+        pluralStringResource(R.plurals.auto_delete_days, days, days)
     }
 }
 

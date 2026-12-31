@@ -166,7 +166,7 @@ private fun LockedHistoryScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
                 .padding(24.dp),
             contentAlignment = Alignment.Center
         ) {
@@ -294,7 +294,7 @@ private fun HistoryContent(viewModel: HistoryViewModel) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .windowInsetsPadding(WindowInsets.safeDrawing)
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
             ) {
             if (uiState.isSelectionMode) {
                 Row(
@@ -464,7 +464,7 @@ private fun HistoryContent(viewModel: HistoryViewModel) {
             hostState = snackbarHostState,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
                 .padding(16.dp)
         )
         }
@@ -562,7 +562,7 @@ fun HistoryItem(
                 IconButton(onClick = onEditNote) {
                     Icon(
                         imageVector = if (scan.note.isNullOrBlank()) Icons.AutoMirrored.Filled.NoteAdd else Icons.Default.EditNote,
-                        contentDescription = stringResource(R.string.edit_note),
+                        contentDescription = stringResource(if (scan.note.isNullOrBlank()) R.string.add_note else R.string.edit_note),
                         tint = MaterialTheme.colorScheme.outline
                     )
                 }
@@ -641,7 +641,7 @@ fun NoteDialog(
                 value = text,
                 onValueChange = { text = it },
                 modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("Gedächtnisstütze...") },
+                placeholder = { Text(stringResource(R.string.note_placeholder)) },
                 maxLines = 3
             )
         },
@@ -715,21 +715,23 @@ fun EmptyHistoryState() {
     }
 }
 
+@Composable
 private fun dateFilterLabel(filter: DateFilter): String {
     return when (filter) {
-        DateFilter.ALL -> "Alle"
-        DateFilter.TODAY -> "Heute"
-        DateFilter.WEEK -> "7 Tage"
-        DateFilter.MONTH -> "30 Tage"
+        DateFilter.ALL -> stringResource(R.string.date_filter_all)
+        DateFilter.TODAY -> stringResource(R.string.date_filter_today)
+        DateFilter.WEEK -> stringResource(R.string.date_filter_week)
+        DateFilter.MONTH -> stringResource(R.string.date_filter_month)
     }
 }
 
+@Composable
 private fun sortModeLabel(sortMode: HistorySortMode): String {
     return when (sortMode) {
-        HistorySortMode.NEWEST -> "Neueste"
-        HistorySortMode.OLDEST -> "Älteste"
-        HistorySortMode.FAVORITES -> "Favoriten"
-        HistorySortMode.TYPE -> "Typ"
+        HistorySortMode.NEWEST -> stringResource(R.string.sort_newest)
+        HistorySortMode.OLDEST -> stringResource(R.string.sort_oldest)
+        HistorySortMode.FAVORITES -> stringResource(R.string.favorites)
+        HistorySortMode.TYPE -> stringResource(R.string.type)
     }
 }
 

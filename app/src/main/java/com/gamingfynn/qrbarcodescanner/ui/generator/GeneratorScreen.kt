@@ -90,7 +90,7 @@ fun GeneratorScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .windowInsetsPadding(WindowInsets.safeDrawing)
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
                     .padding(horizontal = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -113,7 +113,7 @@ fun GeneratorScreen(
                         selected = uiState.selectedCategory == GeneratorCategory.QR,
                         onClick = { viewModel.onCategoryChanged(GeneratorCategory.QR) },
                         shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-                        icon = { Icon(Icons.Default.QrCode, contentDescription = null) }
+
                     ) {
                         Text(stringResource(R.string.qr_code))
                     }
@@ -121,7 +121,7 @@ fun GeneratorScreen(
                         selected = uiState.selectedCategory == GeneratorCategory.BARCODE,
                         onClick = { viewModel.onCategoryChanged(GeneratorCategory.BARCODE) },
                         shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-                        icon = { Icon(Icons.Default.ViewColumn, contentDescription = null) }
+
                     ) {
                         Text(stringResource(R.string.barcode))
                     }
@@ -262,7 +262,7 @@ fun GeneratorScreen(
                                     onValueChange = viewModel::onTextChanged,
                                     modifier = Modifier.fillMaxWidth(),
                                     label = { Text(stringResource(R.string.enter_text)) },
-                                    placeholder = { Text("Hello World") },
+                                    placeholder = { Text(stringResource(R.string.placeholder_text)) },
                                     supportingText = { Text(stringResource(R.string.field_help_text)) },
                                     shape = MaterialTheme.shapes.medium
                                 )
@@ -273,7 +273,7 @@ fun GeneratorScreen(
                                     onValueChange = viewModel::onTextChanged,
                                     modifier = Modifier.fillMaxWidth(),
                                     label = { Text(stringResource(R.string.enter_url)) },
-                                    placeholder = { Text("example.com") },
+                                    placeholder = { Text(stringResource(R.string.placeholder_url)) },
                                     isError = uiState.errors["url"] != null,
                                     supportingText = {
                                         Text(
@@ -291,7 +291,7 @@ fun GeneratorScreen(
                                     onValueChange = viewModel::onWifiSsidChanged,
                                     modifier = Modifier.fillMaxWidth(),
                                     label = { Text(stringResource(R.string.wifi_ssid)) },
-                                    placeholder = { Text("MyHomeWiFi") },
+                                    placeholder = { Text(stringResource(R.string.placeholder_wifi_ssid)) },
                                     supportingText = { Text(stringResource(R.string.field_help_wifi)) },
                                     shape = MaterialTheme.shapes.medium
                                 )
@@ -302,7 +302,7 @@ fun GeneratorScreen(
                                         onValueChange = viewModel::onWifiPasswordChanged,
                                         modifier = Modifier.fillMaxWidth(),
                                         label = { Text(stringResource(R.string.wifi_password)) },
-                                        placeholder = { Text("p4ssw0rd") },
+                                        placeholder = { Text(stringResource(R.string.placeholder_wifi_password)) },
                                         supportingText = { Text(stringResource(R.string.wifi_password)) },
                                         visualTransformation = PasswordVisualTransformation(),
                                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
@@ -352,7 +352,7 @@ fun GeneratorScreen(
                                     onValueChange = viewModel::onContactFirstNameChanged,
                                     modifier = Modifier.fillMaxWidth(),
                                     label = { Text(stringResource(R.string.first_name)) },
-                                    placeholder = { Text("Max") },
+                                    placeholder = { Text(stringResource(R.string.placeholder_first_name)) },
                                     supportingText = { Text(stringResource(R.string.field_help_contact_name)) },
                                     shape = MaterialTheme.shapes.medium
                                 )
@@ -362,7 +362,7 @@ fun GeneratorScreen(
                                     onValueChange = viewModel::onContactLastNameChanged,
                                     modifier = Modifier.fillMaxWidth(),
                                     label = { Text(stringResource(R.string.last_name)) },
-                                    placeholder = { Text("Mustermann") },
+                                    placeholder = { Text(stringResource(R.string.placeholder_last_name)) },
                                     shape = MaterialTheme.shapes.medium
                                 )
                                 Spacer(modifier = Modifier.height(8.dp))
@@ -371,7 +371,7 @@ fun GeneratorScreen(
                                     onValueChange = viewModel::onContactPhoneChanged,
                                     modifier = Modifier.fillMaxWidth(),
                                     label = { Text(stringResource(R.string.phone)) },
-                                    placeholder = { Text("+49 123 456789") },
+                                    placeholder = { Text(stringResource(R.string.placeholder_phone)) },
                                     isError = uiState.errors["contactPhone"] != null,
                                     supportingText = {
                                         Text(
@@ -387,7 +387,7 @@ fun GeneratorScreen(
                                     onValueChange = viewModel::onContactEmailChanged,
                                     modifier = Modifier.fillMaxWidth(),
                                     label = { Text(stringResource(R.string.email)) },
-                                    placeholder = { Text("max@example.com") },
+                                    placeholder = { Text(stringResource(R.string.placeholder_contact_email)) },
                                     isError = uiState.errors["contactEmail"] != null,
                                     supportingText = {
                                         Text(
@@ -403,7 +403,7 @@ fun GeneratorScreen(
                                     onValueChange = viewModel::onContactOrgChanged,
                                     modifier = Modifier.fillMaxWidth(),
                                     label = { Text(stringResource(R.string.organization)) },
-                                    placeholder = { Text("Google") },
+                                    placeholder = { Text(stringResource(R.string.placeholder_organization)) },
                                     shape = MaterialTheme.shapes.medium
                                 )
                             }
@@ -413,7 +413,7 @@ fun GeneratorScreen(
                                     onValueChange = viewModel::onEmailRecipientChanged,
                                     modifier = Modifier.fillMaxWidth(),
                                     label = { Text(stringResource(R.string.recipient)) },
-                                    placeholder = { Text("name@example.com") },
+                                    placeholder = { Text(stringResource(R.string.placeholder_email)) },
                                     isError = uiState.errors["email"] != null,
                                     supportingText = {
                                         Text(
@@ -430,7 +430,7 @@ fun GeneratorScreen(
                                     onValueChange = viewModel::onEmailSubjectChanged,
                                     modifier = Modifier.fillMaxWidth(),
                                     label = { Text(stringResource(R.string.subject)) },
-                                    placeholder = { Text("Hello!") },
+                                    placeholder = { Text(stringResource(R.string.placeholder_email_subject)) },
                                     shape = MaterialTheme.shapes.medium
                                 )
                                 Spacer(modifier = Modifier.height(8.dp))
@@ -439,7 +439,7 @@ fun GeneratorScreen(
                                     onValueChange = viewModel::onEmailBodyChanged,
                                     modifier = Modifier.fillMaxWidth(),
                                     label = { Text(stringResource(R.string.body)) },
-                                    placeholder = { Text("This is the message body.") },
+                                    placeholder = { Text(stringResource(R.string.placeholder_email_body)) },
                                     supportingText = { Text(stringResource(R.string.field_help_email_body)) },
                                     shape = MaterialTheme.shapes.medium,
                                     minLines = 3
@@ -451,7 +451,7 @@ fun GeneratorScreen(
                                     onValueChange = viewModel::onPhoneNumberChanged,
                                     modifier = Modifier.fillMaxWidth(),
                                     label = { Text(stringResource(R.string.phone)) },
-                                    placeholder = { Text("+49 123 456 7890") },
+                                    placeholder = { Text(stringResource(R.string.placeholder_phone_number)) },
                                     isError = uiState.errors["phone"] != null,
                                     supportingText = {
                                         Text(
@@ -469,7 +469,7 @@ fun GeneratorScreen(
                                     onValueChange = viewModel::onTextChanged,
                                     modifier = Modifier.fillMaxWidth(),
                                     label = { Text(stringResource(R.string.enter_barcode)) },
-                                    placeholder = { Text("123456789012") },
+                                    placeholder = { Text(stringResource(R.string.placeholder_barcode)) },
                                     isError = uiState.errors["barcode"] != null,
                                     supportingText = {
                                         Text(
@@ -489,6 +489,7 @@ fun GeneratorScreen(
                 uiState.qrBitmap?.let { bitmap ->
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Card(
+                            modifier = Modifier.widthIn(max = 340.dp).fillMaxWidth(),
                             elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
                             colors = CardDefaults.cardColors(containerColor = Color.White),
                             shape = MaterialTheme.shapes.extraLarge
@@ -497,7 +498,8 @@ fun GeneratorScreen(
                                 bitmap = bitmap.asImageBitmap(),
                                 contentDescription = stringResource(R.string.generated_qr_code),
                                 modifier = Modifier
-                                    .size(320.dp)
+                                    .fillMaxWidth()
+                                    .aspectRatio(1f)
                                     .padding(24.dp)
                             )
                         }
@@ -550,7 +552,7 @@ fun GeneratorScreen(
                     }
                 } ?: Box(
                     modifier = Modifier
-                        .size(280.dp)
+                        .widthIn(max = 300.dp).fillMaxWidth().aspectRatio(1f)
                         .background(
                             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                             shape = MaterialTheme.shapes.extraLarge
@@ -589,7 +591,10 @@ fun GeneratorScreen(
 
             SnackbarHost(
                 hostState = snackbarHostState,
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp)
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                    .padding(bottom = 16.dp)
             )
         }
     }

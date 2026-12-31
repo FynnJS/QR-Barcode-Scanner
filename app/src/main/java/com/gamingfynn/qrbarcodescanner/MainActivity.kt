@@ -25,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -74,7 +75,6 @@ class MainActivity : AppCompatActivity() {
         setContent {
             val darkMode by settingsDataStore.darkModeFlow.collectAsState(initial = "system")
             val dynamicColor by settingsDataStore.dynamicColorFlow.collectAsState(initial = true)
-            val languageCode by settingsDataStore.appLanguageFlow.collectAsState(initial = "en")
             val historyLockEnabled by produceState<Boolean?>(
                 initialValue = null,
                 key1 = settingsDataStore
@@ -92,7 +92,11 @@ class MainActivity : AppCompatActivity() {
                 darkTheme = darkTheme,
                 dynamicColor = dynamicColor
             ) {
-                MainScreen(viewModel, languageCode, historyLockEnabled)
+                MainScreen(
+                    viewModel = viewModel,
+                    darkTheme = darkTheme,
+                    historyLockEnabled = historyLockEnabled
+                )
             }
         }
     }
@@ -106,7 +110,11 @@ sealed class Screen(val route: String, val resourceId: Int, val icon: ImageVecto
 }
 
 @Composable
-fun MainScreen(viewModel: MainViewModel, languageCode: String, historyLockEnabled: Boolean? = null) {
+fun MainScreen(
+    viewModel: MainViewModel,
+    darkTheme: Boolean = androidx.compose.foundation.isSystemInDarkTheme(),
+    historyLockEnabled: Boolean? = null
+) {
     val navController = rememberNavController()
     val uiState by viewModel.uiState.collectAsState()
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -132,10 +140,10 @@ fun MainScreen(viewModel: MainViewModel, languageCode: String, historyLockEnable
     }
 
     Scaffold(
-        containerColor = if (androidx.compose.foundation.isSystemInDarkTheme()) DeepSpace else MaterialTheme.colorScheme.background,
+        containerColor = if (darkTheme) DeepSpace else MaterialTheme.colorScheme.background,
         bottomBar = {
             NavigationBar(
-                containerColor = if (androidx.compose.foundation.isSystemInDarkTheme()) DeepSpace.copy(alpha = 0.96f) else MaterialTheme.colorScheme.surface,
+                containerColor = if (darkTheme) DeepSpace.copy(alpha = 0.96f) else MaterialTheme.colorScheme.surface,
                 tonalElevation = 0.dp
             ) {
                 val navBackStackEntry by navController.currentBackStackEntryAsState()
@@ -162,7 +170,7 @@ fun MainScreen(viewModel: MainViewModel, languageCode: String, historyLockEnable
                         label = { Text(stringResource(screen.resourceId)) },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = DeepSpace,
-                            selectedTextColor = NeonCyan,
+                            selectedTextColor = if (darkTheme) NeonCyan else MaterialTheme.colorScheme.primary,
                             indicatorColor = NeonCyan,
                             unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
                             unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
@@ -189,14 +197,14 @@ fun MainScreen(viewModel: MainViewModel, languageCode: String, historyLockEnable
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
-            color = if (androidx.compose.foundation.isSystemInDarkTheme()) DeepSpace else MaterialTheme.colorScheme.background
+            color = if (darkTheme) DeepSpace else MaterialTheme.colorScheme.background
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(
                         Brush.radialGradient(
-                            colors = if (androidx.compose.foundation.isSystemInDarkTheme()) listOf(Color(0xFF132B3A), DeepSpace) else listOf(Color(0xFFE9FBFF), MaterialTheme.colorScheme.background),
+                            colors = if (darkTheme) listOf(Color(0xFF132B3A), DeepSpace) else listOf(Color(0xFFE9FBFF), MaterialTheme.colorScheme.background),
                             radius = 1100f
                         )
                     )
@@ -250,7 +258,6 @@ fun MainScreen(viewModel: MainViewModel, languageCode: String, historyLockEnable
     uiState.updateInfo?.let { updateInfo ->
         RequiredUpdateDialog(
             updateInfo = updateInfo,
-            languageCode = languageCode,
             isDownloading = uiState.isDownloading,
             error = uiState.updateError,
             onUpdate = viewModel::startUpdate,
@@ -262,12 +269,12 @@ fun MainScreen(viewModel: MainViewModel, languageCode: String, historyLockEnable
 @Composable
 private fun RequiredUpdateDialog(
     updateInfo: UpdateInfo,
-    languageCode: String,
     isDownloading: Boolean,
     error: UpdateInstallResult?,
     onUpdate: () -> Unit,
     onClearError: () -> Unit
 ) {
+    val languageCode = LocalConfiguration.current.locales[0].language
     AlertDialog(
         onDismissRequest = {},
         icon = { Icon(Icons.Default.SystemUpdateAlt, contentDescription = null) },

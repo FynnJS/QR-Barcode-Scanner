@@ -167,7 +167,7 @@ fun ScannerScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .windowInsetsPadding(WindowInsets.statusBars)
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
                     .padding(16.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
@@ -177,27 +177,28 @@ fun ScannerScreen(
                     FilterChip(
                         selected = uiState.isBatchMode,
                         onClick = viewModel::toggleBatchMode,
-                        label = { Text(stringResource(R.string.batch_mode), color = Color.White) },
+                        label = { Text(stringResource(R.string.batch_mode)) },
                         leadingIcon = {
                             Icon(
                                 imageVector = if (uiState.isBatchMode) Icons.Default.Layers else Icons.Default.LayersClear,
                                 contentDescription = null,
-                                tint = if (uiState.isBatchMode) MaterialTheme.colorScheme.primary else Color.White
                             )
                         },
                         colors = FilterChipDefaults.filterChipColors(
                             containerColor = Color(0xB30A1722),
                             labelColor = Color.White,
                             iconColor = Color.White,
-                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.8f)
+                            selectedContainerColor = MaterialTheme.colorScheme.primary,
+                            selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                            selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary
                         ),
                         border = null
                     )
                     if (uiState.isPrivateMode) {
                         AssistChip(
                             onClick = {},
-                            label = { Text(stringResource(R.string.private_mode_short), color = Color.White) },
-                            leadingIcon = { Icon(Icons.Default.VisibilityOff, contentDescription = null, tint = Color.White) },
+                            label = { Text(stringResource(R.string.private_mode_short)) },
+                            leadingIcon = { Icon(Icons.Default.VisibilityOff, contentDescription = null) },
                             colors = AssistChipDefaults.assistChipColors(
                                 containerColor = Color(0xB30A1722),
                                 labelColor = Color.White,
@@ -259,7 +260,10 @@ fun ScannerScreen(
                 visible = uiState.isBatchMode && uiState.batchScanCount > 0,
                 enter = fadeIn(),
                 exit = fadeOut(),
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 100.dp)
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                    .padding(bottom = 100.dp)
             ) {
                 Surface(
                     color = MaterialTheme.colorScheme.primaryContainer,
@@ -284,7 +288,10 @@ fun ScannerScreen(
 
             SnackbarHost(
                 hostState = snackbarHostState,
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 80.dp)
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                    .padding(bottom = 80.dp)
             )
         }
     } else {

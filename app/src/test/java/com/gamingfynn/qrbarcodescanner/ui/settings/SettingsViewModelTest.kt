@@ -146,7 +146,7 @@ class SettingsViewModelTest {
         override val hapticFeedbackFlow = MutableStateFlow(true)
         override val soundFeedbackFlow = MutableStateFlow(true)
         override val scanCooldownFlow = MutableStateFlow(200L)
-        override val appLanguageFlow = MutableStateFlow("en")
+        override val appLanguageFlow = MutableStateFlow("system")
         override val batchModeFlow = MutableStateFlow(false)
         override val privateModeFlow = MutableStateFlow(false)
         override val duplicateWindowFlow = MutableStateFlow(2_000L)

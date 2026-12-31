@@ -57,6 +57,12 @@
     <string name="delete">Löschen</string>
     <string name="undo">Rückgängig</string>
     <string name="scan_deleted">Eintrag gelöscht</string>
+    <string name="date_filter_all">Alle</string>
+    <string name="date_filter_today">Heute</string>
+    <string name="date_filter_week">7 Tage</string>
+    <string name="date_filter_month">30 Tage</string>
+    <string name="sort_newest">Neueste</string>
+    <string name="sort_oldest">Älteste</string>
 
     <string name="enter_text">Text eingeben</string>
     <string name="enter_url">URL eingeben</string>
@@ -88,12 +94,9 @@
     <string name="barcode_format">Format</string>
     <string name="error_invalid_barcode">Ungültige Daten für das gewählte Format</string>
     <string name="error_content_too_long">Der Inhalt ist zu lang für diesen Code. Kürze die Eingabe und versuche es erneut.</string>
-    <string name="wifi_encryption_wpa">WPA</string>
-    <string name="wifi_encryption_wpa2">WPA2</string>
     <string name="wifi_encryption_wpa_wpa2">WPA/WPA2</string>
     <string name="wifi_encryption_wep">WEP</string>
     <string name="wifi_encryption_none">Keine</string>
-    <string name="qr_contrast_warning">Die gewählten Farben sind möglicherweise schwer zu scannen. Wähle einen dunkleren Vordergrund und einen helleren Hintergrund.</string>
     <string name="generated_qr_code">Generierter QR-Code</string>
     <string name="ready_to_generate">Bereit zum Generieren</string>
     <string name="category">Kategorie</string>
@@ -102,25 +105,35 @@
     <string name="recipient">Empfänger</string>
     <string name="subject">Betreff</string>
     <string name="body">Inhalt</string>
-    <string name="qr_styling">QR-Styling</string>
-    <string name="dot_style">Punkt-Stil</string>
-    <string name="error_correction">Fehlerkorrektur</string>
     <string name="statistics">Statistik</string>
     <string name="scan_details">Scan-Details</string>
     <string name="add_note">Notiz hinzufügen</string>
     <string name="edit_note">Notiz bearbeiten</string>
+    <string name="note_placeholder">Gedächtnisstütze...</string>
     <string name="no_scans">Noch keine Scans vorhanden</string>
     <string name="total_scans">Gesamtanzahl Scans</string>
     <string name="scans_by_category">Scans nach Kategorie</string>
     <string name="items_selected">ausgewählt</string>
     <string name="no_qr_found">Kein QR-Code im Bild gefunden</string>
     <string name="gallery">Galerie</string>
-    <string name="qr_color">QR-Code-Farbe</string>
-    <string name="bg_color">Hintergrundfarbe</string>
+
+    <string name="placeholder_text">Hallo Welt</string>
+    <string name="placeholder_url">example.com</string>
+    <string name="placeholder_wifi_ssid">MeinHeimWLAN</string>
+    <string name="placeholder_wifi_password">p4ssw0rd</string>
+    <string name="placeholder_first_name">Max</string>
+    <string name="placeholder_last_name">Mustermann</string>
+    <string name="placeholder_phone">+49 123 456789</string>
+    <string name="placeholder_contact_email">max@example.com</string>
+    <string name="placeholder_organization">Firma</string>
+    <string name="placeholder_email">name@example.com</string>
+    <string name="placeholder_email_subject">Hallo!</string>
+    <string name="placeholder_email_body">Das ist der Nachrichtentext.</string>
+    <string name="placeholder_phone_number">+49 123 456 7890</string>
+    <string name="placeholder_barcode">123456789012</string>
+
     <string name="backup_export">Backup exportieren</string>
     <string name="backup_import">Backup importieren</string>
-    <string name="backup_success">Backup erfolgreich verarbeitet</string>
-    <string name="backup_error">Fehler bei der Verarbeitung</string>
     <string name="backup_export_success">%1$d Scans gesichert</string>
     <string name="backup_export_empty">Keine Scans für das Backup vorhanden</string>
     <string name="backup_export_failed">Backup-Export fehlgeschlagen. Bitte versuche es erneut.</string>
@@ -128,10 +141,6 @@
     <string name="backup_import_empty">Die ausgewählte Backup-Datei ist leer</string>
     <string name="backup_import_invalid">Die ausgewählte Datei ist kein gültiges Backup</string>
     <string name="backup_import_failed">Backup-Import fehlgeschlagen. Bitte versuche es erneut.</string>
-    <string name="qr_size">Größe</string>
-    <string name="small">Klein</string>
-    <string name="medium">Mittel</string>
-    <string name="large">Groß</string>
     <string name="save_gallery">In Galerie speichern</string>
     <string name="qr_saved">In Galerie gespeichert</string>
     <string name="qr_save_failed">Der QR-Code konnte nicht in der Galerie gespeichert werden. Bitte versuche es erneut.</string>
@@ -140,10 +149,13 @@
     <string name="qr_share_failed">Der QR-Code konnte nicht geteilt werden. Bitte versuche es erneut.</string>
     <string name="torch_error_front_camera">Die Innenkamera unterstützt keine Taschenlampe.</string>
 
-    <string name="dark_mode">Design</string>
     <string name="system_default">Systemstandard</string>
     <string name="light">Hell</string>
     <string name="dark">Dunkel</string>
+    <string name="settings_section_appearance">Erscheinungsbild</string>
+    <string name="settings_section_privacy">Datenschutz &amp; Verlauf</string>
+    <string name="settings_section_data">Daten &amp; Backup</string>
+    <string name="settings_section_scanner">Feedback &amp; Scanner</string>
     <string name="dynamic_color">Dynamische Farben (Material You)</string>
     <string name="haptic_feedback">Vibration beim Scan</string>
     <string name="sound_feedback">Signalton beim Scan</string>
@@ -157,7 +169,13 @@
     <string name="history_lock_unavailable">Die Geräteauthentifizierung ist nicht verfügbar. Prüfe deine Bildschirmsperre in den Systemeinstellungen.</string>
     <string name="history_lock_no_device_lock">Auf diesem Gerät ist keine Bildschirmsperre eingerichtet. Richte eine PIN, ein Muster, ein Passwort oder eine biometrische Sperre in den Systemeinstellungen ein, um die Verlaufssperre zu nutzen.</string>
     <string name="auto_delete_history">Verlauf automatisch löschen</string>
+    <string name="auto_delete_never">Nie</string>
+    <plurals name="auto_delete_days">
+        <item quantity="one">%1$d Tag</item>
+        <item quantity="other">%1$d Tage</item>
+    </plurals>
     <string name="language">Sprache</string>
+    <string name="language_system">Systemsprache</string>
     <string name="english">Englisch</string>
     <string name="german">Deutsch</string>
     <string name="version">Version</string>
@@ -174,7 +192,6 @@
     <string name="error_invalid_url">Ungültige URL</string>
     <string name="error_invalid_phone">Ungültige Telefonnummer</string>
     <string name="error_invalid_email">Ungültige E-Mail-Adresse</string>
-    <string name="error_field_required">Dieses Feld ist erforderlich</string>
     <string name="field_help_ean13">Gib 13 Ziffern ein</string>
     <string name="field_help_ean8">Gib 8 Ziffern ein</string>
     <string name="field_help_upca">Gib 12 Ziffern ein</string>

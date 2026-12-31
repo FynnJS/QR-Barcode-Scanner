@@ -4,12 +4,19 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
 
 object LocaleHelper {
+    const val SYSTEM_LANGUAGE = "system"
+
     fun applyLocale(languageCode: String) {
-        val appLocale: LocaleListCompat = LocaleListCompat.forLanguageTags(languageCode)
+        val appLocale: LocaleListCompat = if (languageCode.isBlank() || languageCode == SYSTEM_LANGUAGE) {
+            LocaleListCompat.getEmptyLocaleList()
+        } else {
+            LocaleListCompat.forLanguageTags(languageCode)
+        }
         AppCompatDelegate.setApplicationLocales(appLocale)
     }
 
     fun getLocale(): String {
-        return AppCompatDelegate.getApplicationLocales().toLanguageTags()
+        val languageTags = AppCompatDelegate.getApplicationLocales().toLanguageTags()
+        return languageTags.ifBlank { SYSTEM_LANGUAGE }
     }
 }
